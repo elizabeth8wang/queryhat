@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Source Modal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&family=DM+Serif+Display&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-deep:   #0c0d10;
+      --bg-zone:   #161719;
+      --border:    rgba(255,255,255,0.1);
+      --border-hover: rgba(255,255,255,0.2);
+      --text:      #f0f0f0;
+      --text-muted: rgba(240,240,240,0.42);
+      --text-sub:   rgba(240,240,240,0.6);
+      --btn-bg:    #222326;
+      --btn-hover: #2c2d30;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-deep);
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    /* ── Backdrop ── */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4,5,7,0.82);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    /* ── Modal ── */
+    .modal {
+      position: relative;
+      width: 100%;
+      max-width: 700px;
+      animation: fadeUp 0.28s cubic-bezier(.22,.68,0,1.15) both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px) scale(0.98); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* ── Close ── */
+    .close {
+      position: fixed;
+      top: 24px; right: 28px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: rgba(255,255,255,0.5);
+      font-size: 22px;
+      line-height: 1;
+      padding: 4px;
+      transition: color 0.15s;
+      z-index: 10;
+    }
+    .close:hover { color: rgba(255,255,255,0.9); }
+
+    /* ── Heading ── */
+    .heading {
+      text-align: center;
+      font-family: 'DM Sans', serif;
+      font-size: clamp(22px, 3.2vw, 28px);
+      font-weight: 400;
+      color: var(--text);
+      line-height: 1.35;
+      letter-spacing: -0.01em;
+      margin-bottom: 28px;
+      padding: 0 40px;
+    }
+
+    /* ── Drop zone ── */
+    .dropzone {
+      border: 1.5px dashed rgba(255,255,255,0.14);
+      border-radius: 18px;
+      background: var(--bg-zone);
+      padding: 70px 32px 28px;
+      text-align: center;
+      cursor: default;
+      transition: border-color 0.2s, background 0.2s;
+      position: relative;
+    }
+    .dropzone.drag-over {
+      border-color: rgba(255,255,255,0.3);
+      border-style: solid;
+      background: rgba(255,255,255,0.02);
+    }
+
+    .drop-title {
+      font-family: 'DM Sans', serif;
+      font-size: 22px;
+      font-weight: 400;
+      color: var(--text);
+      margin-bottom: 8px;
+      letter-spacing: -0.01em;
+    }
+    .drop-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 36px;
+    }
+    .drop-sub span {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-color: rgba(240,240,240,0.22);
+      cursor: pointer;
+    }
+    .drop-sub span:hover { color: var(--text-sub); }
+
+    /* ── Action buttons ── */
+    .action-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .action-btn {
+      flex: 1;
+      min-width: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 14px;
+      border-radius: 999px;
+      background: var(--btn-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13.5px;
+      font-weight: 400;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      white-space: nowrap;
+      user-select: none;
+    }
+    .action-btn:hover { background: var(--btn-hover); border-color: var(--border-hover); transform: translateY(-1px); }
+    .action-btn:active { transform: translateY(0); }
+
+    .icon-s { width: 15px; height: 15px; stroke: var(--text-sub); stroke-width: 1.8; fill: none; flex-shrink: 0; }
+    .icon-yt { width: 17px; height: 12px; flex-shrink: 0; }
+    .icon-drive { width: 15px; height: 15px; flex-shrink: 0; }
+  </style>
+</head>
+<body>
+
+<div class="backdrop">
+
+  <!-- Close -->
+  <button class="close" aria-label="Close">&#x2715;</button>
+
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+
+    <!-- Heading -->
+    <h1 class="heading" id="modal-title">
+      Understand, interpret, create data<br>visualizations with your data
+    </h1>
+
+    <!-- Drop zone + action buttons together -->
+    <div class="dropzone" id="dropzone">
+      <p class="drop-title">drop your files</p>
+      <p class="drop-sub">pdf, images, docs, audio, <span>and more</span></p>
+
+      <div class="action-row">
+
+        <!-- Upload files -->
+        <button class="action-btn">
+          <svg class="icon-s" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Upload files
+        </button>
+
+        <!-- Websites -->
+        <button class="action-btn">
+          <svg class="icon-s" viewBox="0 0 24 24"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
+          <svg class="icon-yt" viewBox="0 0 461 461">
+            <path d="M365.3 67.4H95.7C42.9 67.4 0 110.3 0 163.1v134.7c0 52.9 42.9 95.7 95.7 95.7h269.5c52.9 0 95.7-42.9 95.7-95.7V163.1c0-52.8-42.8-95.7-95.6-95.7zm-64.8 169.7l-126 60.1c-3.4 1.6-7.2-.8-7.2-4.6V168.6c0-3.8 4-6.2 7.3-4.5l126.1 63.9c3.7 1.9 3.6 7.3-.2 9.1z" fill="#e63946"/>
+          </svg>
+          Websites
+        </button>
+
+        <!-- Drive -->
+        <button class="action-btn">
+          <svg class="icon-drive" viewBox="0 0 87.3 78" fill="none">
+            <path d="M6.6 66.85l3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8H4.05c0 1.55.4 3.1 1.2 4.5z" fill="rgba(0,173,69,0.9)"/>
+            <path d="M43.65 25L29.9 1.2C28.55 2 27.4 3.1 26.6 4.5L1.2 49.05c-.8 1.4-1.2 2.95-1.2 4.5h27.45z" fill="rgba(0,132,200,0.9)"/>
+            <path d="M73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5H59.85L73.55 76.8z" fill="rgba(234,67,53,0.9)"/>
+            <path d="M43.65 25L57.4 1.2C56.05.4 54.5 0 52.9 0H34.4c-1.6 0-3.15.45-4.5 1.2z" fill="rgba(0,132,200,0.75)"/>
+            <path d="M59.85 53H27.45L13.7 76.8c1.35.8 2.9 1.2 4.5 1.2h50.5c1.6 0 3.15-.45 4.5-1.2z" fill="rgba(0,173,69,0.75)"/>
+            <path d="M73.4 4.5C72.6 3.1 71.45 2 70.1 1.2L57.4 25l16.15 28H86.1c0-1.55-.4-3.1-1.2-4.5z" fill="rgba(234,67,53,0.9)"/>
+          </svg>
+          Drive
+        </button>
+
+        <!-- Copied text -->
+        <button class="action-btn">
+          <svg class="icon-s" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+          Copied text
+        </button>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  document.querySelector('.close').addEventListener('click', () => {
+    document.querySelector('.backdrop').style.transition = 'opacity 0.2s';
+    document.querySelector('.backdrop').style.opacity = '0';
+  });
+
+  const dz = document.getElementById('dropzone');
+  ['dragenter','dragover'].forEach(e => dz.addEventListener(e, ev => { ev.preventDefault(); dz.classList.add('drag-over'); }));
+  ['dragleave','drop'].forEach(e => dz.addEventListener(e, () => dz.classList.remove('drag-over')));
+  document.addEventListener('dragover', e => e.preventDefault());
+  document.addEventListener('drop', e => e.preventDefault());
+</script>
+</body>
+</html>

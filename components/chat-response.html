@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QueryHat — Chat Response</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh; background: #ece9e3;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Inter', sans-serif; padding: 48px 24px;
+    }
+
+    .response-wrap {
+      width: 100%; max-width: 720px; background: #f7f5f0;
+      border-radius: 16px; overflow: visible; position: relative;
+    }
+
+    .response-body { padding: 28px 28px 0; font-size: 16px; color: #1c1b19; line-height: 1.7; }
+    .response-body ul { list-style: none; margin-bottom: 16px; }
+    .response-body ul li { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+    .response-body ul li::before { content: '•'; font-size: 18px; color: #1c1b19; flex-shrink: 0; line-height: 1.6; }
+    .response-body p { margin-bottom: 0; }
+
+    /* ── Source pill ── */
+    .source-ref {
+      position: relative; display: inline-flex; align-items: center; gap: 5px;
+      margin-left: 5px; padding: 1px 8px 1px 5px; border-radius: 5px;
+      background: #e8e5df; border: 1px solid rgba(0,0,0,0.07);
+      font-size: 12px; font-weight: 500; color: #555;
+      cursor: pointer; vertical-align: middle; white-space: nowrap;
+      transition: background 0.12s, border-color 0.12s, color 0.12s; user-select: none;
+    }
+    .source-ref:hover { background: #dedad3; border-color: rgba(0,0,0,0.14); }
+    .source-ref.active { background: #dce7ff; border-color: #93b4f8; color: #2d4db5; }
+    .source-favicon { width: 14px; height: 14px; flex-shrink: 0; display: flex; align-items: center; }
+    .source-favicon svg { width: 14px; height: 14px; display: block; }
+
+    /* ── Popover ── */
+    .source-popover {
+      position: fixed; width: 270px; background: #fff;
+      border: 1px solid rgba(0,0,0,0.1); border-radius: 12px; padding: 13px 15px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.13), 0 2px 6px rgba(0,0,0,0.05);
+      z-index: 500; pointer-events: none; opacity: 0;
+      transform: translateY(4px) scale(0.97); transform-origin: top left;
+      transition: opacity 0.13s ease, transform 0.13s ease;
+    }
+    .source-popover.visible { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
+    .source-popover::before {
+      content: ''; position: absolute; top: -5px; left: var(--arrow-left, 18px);
+      width: 9px; height: 9px; background: white;
+      border-left: 1px solid rgba(0,0,0,0.1); border-top: 1px solid rgba(0,0,0,0.1);
+      transform: rotate(45deg);
+    }
+    .pop-row { display: flex; align-items: center; gap: 7px; margin-bottom: 7px; }
+    .pop-icon { width: 20px; height: 20px; border-radius: 4px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .pop-icon svg { width: 14px; height: 14px; display: block; }
+    .pop-name { font-size: 12px; color: #999; }
+    .pop-title { font-size: 13.5px; font-weight: 600; color: #1c1b19; line-height: 1.35; margin-bottom: 6px; }
+    .pop-desc { font-size: 12px; color: #777; line-height: 1.5; }
+    .pop-cta {
+      display: inline-flex; align-items: center; gap: 4px; margin-top: 9px;
+      font-size: 11.5px; font-weight: 500; color: #4a7ce8;
+      background: #eef3ff; padding: 4px 10px; border-radius: 5px;
+    }
+    .pop-cta svg { width: 10px; height: 10px; stroke: currentColor; stroke-width: 2; fill: none; }
+
+    /* ── Toolbar ── */
+    .toolbar { display: flex; align-items: center; gap: 2px; padding: 16px 22px 18px; }
+    .tool-btn {
+      width: 34px; height: 34px; border-radius: 8px; border: none; background: none;
+      cursor: pointer; color: #999; display: flex; align-items: center; justify-content: center;
+      transition: background 0.12s, color 0.12s;
+    }
+    .tool-btn:hover { background: rgba(0,0,0,0.06); color: #444; }
+    .tool-btn svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.7; fill: none; }
+    .tool-divider { width: 1px; height: 18px; background: rgba(0,0,0,0.1); margin: 0 6px; flex-shrink: 0; }
+    .sources-btn {
+      display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 8px;
+      border-radius: 8px; border: none; background: none; cursor: pointer;
+      color: #555; font-family: 'Inter', sans-serif; font-size: 13.5px; font-weight: 500;
+      transition: background 0.12s;
+    }
+    .sources-btn:hover { background: rgba(0,0,0,0.06); }
+    .favicon-stack { display: flex; align-items: center; }
+    .favicon-stack .fav {
+      width: 18px; height: 18px; border-radius: 4px; border: 1.5px solid #f7f5f0;
+      display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0;
+    }
+    .favicon-stack .fav + .fav { margin-left: -5px; }
+    .favicon-stack svg { width: 14px; height: 14px; display: block; }
+
+    .bottom-bar { height: 2px; background: #cbcbcb; border-radius: 0 0 16px 16px; }
+
+    .followups { padding: 20px 28px 28px; border-top: 1px solid rgba(0,0,0,0.07); }
+    .followups-heading { font-size: 16px; font-weight: 600; color: #1c1b19; margin-bottom: 12px; }
+    .followup-list { display: flex; flex-direction: column; gap: 6px; }
+    .followup-item {
+      display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 9px;
+      border: 1px solid rgba(0,0,0,0.08); background: rgba(255,255,255,0.5);
+      font-size: 14px; color: #333; cursor: pointer; transition: background 0.12s, border-color 0.12s;
+    }
+    .followup-item:hover { background: rgba(255,255,255,0.85); border-color: rgba(0,0,0,0.14); }
+    .followup-arrow {
+      width: 20px; height: 20px; border-radius: 50%; background: rgba(74,124,232,0.1);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-left: auto;
+    }
+    .followup-arrow svg { width: 10px; height: 10px; stroke: #4a7ce8; stroke-width: 2.5; fill: none; }
+
+    /* ══════════════════════════════════════
+       SOURCES DRAWER
+    ══════════════════════════════════════ */
+    .overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.15); z-index: 300;
+      opacity: 0; pointer-events: none; transition: opacity 0.22s ease;
+    }
+    .overlay.open { opacity: 1; pointer-events: all; }
+
+    .sources-drawer {
+      position: fixed; top: 0; right: 0; bottom: 0; width: 420px; max-width: 94vw;
+      background: #faf9f6; border-left: 1px solid rgba(0,0,0,0.08);
+      display: flex; flex-direction: column; z-index: 400;
+      transform: translateX(100%); transition: transform 0.25s cubic-bezier(.32,.72,0,1);
+      box-shadow: -6px 0 28px rgba(0,0,0,0.07);
+    }
+    .sources-drawer.open { transform: translateX(0); }
+
+    .drawer-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 17px 18px 13px; border-bottom: 1px solid rgba(0,0,0,0.08); flex-shrink: 0;
+    }
+    .drawer-title { font-size: 15px; font-weight: 600; color: #1c1b19; }
+    .drawer-close {
+      width: 28px; height: 28px; border-radius: 7px; border: none; background: none;
+      cursor: pointer; color: #aaa; display: flex; align-items: center; justify-content: center;
+      transition: background 0.12s, color 0.12s;
+    }
+    .drawer-close:hover { background: rgba(0,0,0,0.07); color: #333; }
+    .drawer-close svg { width: 15px; height: 15px; stroke: currentColor; stroke-width: 2; fill: none; }
+
+    .drawer-body { overflow-y: auto; flex: 1; padding: 12px 0 24px; }
+    .drawer-body::-webkit-scrollbar { width: 4px; }
+    .drawer-body::-webkit-scrollbar-track { background: transparent; }
+    .drawer-body::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.12); border-radius: 2px; }
+
+    /* Source groups */
+    .source-group { margin-bottom: 4px; }
+    .group-header {
+      display: flex; align-items: center; gap: 8px; padding: 8px 18px 6px;
+      position: sticky; top: 0; background: #faf9f6; z-index: 10;
+    }
+    .group-icon { width: 16px; height: 16px; flex-shrink: 0; display: flex; align-items: center; }
+    .group-icon svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.8; fill: none; }
+    .group-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: #999; }
+    .group-count { font-size: 10.5px; font-weight: 500; color: #bbb; background: rgba(0,0,0,0.06); padding: 1px 6px; border-radius: 10px; }
+
+    /* Source card */
+    .source-card {
+      margin: 2px 10px; border-radius: 10px; border: 1px solid transparent;
+      transition: background 0.12s, border-color 0.12s; overflow: hidden;
+    }
+    .source-card:hover { background: rgba(0,0,0,0.03); }
+    .source-card.highlighted { background: #eef3ff; border-color: #b8cef8; }
+
+    .sc-top {
+      display: flex; align-items: flex-start; gap: 11px;
+      padding: 11px 13px; cursor: pointer;
+    }
+    .sc-icon {
+      width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; overflow: hidden; margin-top: 1px;
+    }
+    .sc-icon svg { width: 20px; height: 20px; display: block; }
+    .sc-info { flex: 1; min-width: 0; }
+    .sc-name { font-size: 13.5px; font-weight: 600; color: #1c1b19; margin-bottom: 3px; }
+    .sc-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 5px; }
+    .sc-meta-tag { font-size: 11px; color: #999; display: flex; align-items: center; gap: 3px; }
+    .sc-meta-tag svg { width: 11px; height: 11px; stroke: currentColor; stroke-width: 1.8; fill: none; }
+    .sc-meta-dot { width: 3px; height: 3px; border-radius: 50%; background: #ccc; flex-shrink: 0; }
+
+    .sc-reliability {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 11px; font-weight: 500; padding: 2px 7px; border-radius: 4px;
+    }
+    .sc-reliability-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+    .rel-high   { background: rgba(22,163,74,0.1);   color: #16a34a; }
+    .rel-high .sc-reliability-dot   { background: #16a34a; }
+    .rel-medium { background: rgba(245,158,11,0.12);  color: #b45309; }
+    .rel-medium .sc-reliability-dot { background: #f59e0b; }
+    .rel-team   { background: rgba(99,102,241,0.1);   color: #4338ca; }
+    .rel-team .sc-reliability-dot   { background: #6366f1; }
+
+    .sc-used-for { margin-top: 5px; }
+    .sc-used-label { font-size: 10.5px; font-weight: 600; color: #aaa; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 3px; }
+    .sc-used-item { font-size: 12px; color: #666; display: flex; align-items: baseline; gap: 5px; line-height: 1.4; }
+    .sc-used-item::before { content: '·'; color: #aaa; flex-shrink: 0; }
+
+    /* Evidence panel */
+    .evidence-panel { max-height: 0; overflow: hidden; transition: max-height 0.28s cubic-bezier(.4,0,.2,1); }
+    .evidence-panel.open { max-height: 420px; }
+    .evidence-inner { padding: 0 13px 14px; border-top: 1px solid rgba(74,124,232,0.15); margin-top: 0; }
+
+    .evidence-type-badge {
+      display: inline-flex; align-items: center; gap: 5px; margin: 10px 0 8px;
+      font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+      padding: 2px 7px; border-radius: 4px;
+    }
+    .badge-quote { background: rgba(74,124,232,0.1); color: #3b5fcf; }
+    .badge-table { background: rgba(22,163,74,0.1);  color: #16a34a; }
+    .badge-query { background: rgba(139,92,246,0.1); color: #7c3aed; }
+
+    .evidence-quote {
+      border-left: 3px solid #93b4f8; padding: 8px 12px;
+      background: rgba(74,124,232,0.06); border-radius: 0 6px 6px 0;
+      font-size: 13px; color: #333; line-height: 1.6; font-style: italic; margin-bottom: 9px;
+    }
+    .evidence-quote mark { background: rgba(253,224,71,0.5); color: inherit; border-radius: 2px; font-style: normal; }
+
+    .evidence-table-wrap { border: 1px solid rgba(0,0,0,0.09); border-radius: 6px; overflow: hidden; margin-bottom: 9px; }
+    .evidence-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    .evidence-table th {
+      background: #f0ede8; color: #888; font-weight: 600; font-size: 10px;
+      text-transform: uppercase; letter-spacing: 0.05em; padding: 6px 10px;
+      text-align: left; border-bottom: 1px solid rgba(0,0,0,0.08);
+    }
+    .evidence-table td { padding: 6px 10px; color: #333; border-bottom: 1px solid rgba(0,0,0,0.05); }
+    .evidence-table tr:last-child td { border-bottom: none; }
+    .evidence-table tr.row-highlight td { background: rgba(253,224,71,0.22); }
+    .evidence-table tr.row-highlight td:first-child { border-left: 3px solid #f59e0b; padding-left: 7px; }
+
+    .evidence-query {
+      background: #1e1e22; border-radius: 6px; padding: 10px 12px;
+      font-family: 'Courier New', monospace; font-size: 11.5px;
+      color: #c9d1d9; line-height: 1.65; margin-bottom: 9px; overflow-x: auto;
+    }
+    .query-kw { color: #ff7b72; } .query-fn { color: #d2a8ff; } .query-str { color: #a5d6ff; }
+
+    .evidence-view-link {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 11.5px; font-weight: 500; color: #4a7ce8; text-decoration: none; cursor: pointer;
+    }
+    .evidence-view-link:hover { text-decoration: underline; }
+    .evidence-view-link svg { width: 11px; height: 11px; stroke: currentColor; stroke-width: 2; fill: none; }
+
+    .group-divider { height: 1px; background: rgba(0,0,0,0.07); margin: 8px 10px; }
+  </style>
+</head>
+<body>
+
+<!-- Popover -->
+<div class="source-popover" id="sourcePopover">
+  <div class="pop-row">
+    <div class="pop-icon" id="popIcon"></div>
+    <span class="pop-name" id="popName"></span>
+  </div>
+  <div class="pop-title" id="popTitle"></div>
+  <div class="pop-desc"  id="popDesc"></div>
+  <div class="pop-cta">
+    <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+    Click to open in Sources
+  </div>
+</div>
+
+<!-- Overlay -->
+<div class="overlay" id="overlay"></div>
+
+<!-- Sources drawer -->
+<div class="sources-drawer" id="sourceDrawer" role="dialog" aria-label="Sources">
+  <div class="drawer-header">
+    <span class="drawer-title">Sources</span>
+    <button class="drawer-close" id="drawerClose" aria-label="Close">
+      <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+  <div class="drawer-body" id="drawerBody">
+
+    <!-- ── UPLOADED ── -->
+    <div class="source-group">
+      <div class="group-header">
+        <span class="group-icon" style="color:#16a34a">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </span>
+        <span class="group-label" style="color:#16a34a">Uploaded</span>
+        <span class="group-count">2</span>
+      </div>
+
+      <div class="source-card" id="src-csv">
+        <div class="sc-top" data-toggle="ev-csv">
+          <div class="sc-icon" style="background:#f0faf5">
+            <svg viewBox="0 0 20 20" fill="none"><rect x="3" y="2" width="14" height="16" rx="2" fill="none" stroke="#16a34a" stroke-width="1.5"/><line x1="6" y1="6" x2="14" y2="6" stroke="#16a34a" stroke-width="1.2"/><line x1="6" y1="9" x2="14" y2="9" stroke="#16a34a" stroke-width="1.2"/><line x1="6" y1="12" x2="10" y2="12" stroke="#16a34a" stroke-width="1.2"/></svg>
+          </div>
+          <div class="sc-info">
+            <div class="sc-name">coral_reef_survey_2024.csv</div>
+            <div class="sc-meta">
+              <span class="sc-meta-tag"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Updated Feb 12, 2026</span>
+              <span class="sc-meta-dot"></span>
+              <span class="sc-reliability rel-team"><span class="sc-reliability-dot"></span>Liz Wang · Marine Research</span>
+            </div>
+            <div class="sc-used-for">
+              <div class="sc-used-label">Used for</div>
+              <div class="sc-used-item">Bleaching frequency counts by region</div>
+              <div class="sc-used-item">Month-over-month comparison table</div>
+            </div>
+          </div>
+        </div>
+        <div class="evidence-panel" id="ev-csv">
+          <div class="evidence-inner">
+            <span class="evidence-type-badge badge-table">Table snippet</span>
+            <div class="evidence-table-wrap">
+              <table class="evidence-table">
+                <thead><tr><th>Region</th><th>2023</th><th>2024</th><th>Δ MoM</th></tr></thead>
+                <tbody>
+                  <tr><td>Great Barrier Reef</td><td>14</td><td>19</td><td>+35%</td></tr>
+                  <tr class="row-highlight"><td>Coral Triangle</td><td>9</td><td>16</td><td>+78%</td></tr>
+                  <tr><td>Caribbean</td><td>7</td><td>10</td><td>+43%</td></tr>
+                  <tr><td>Red Sea</td><td>4</td><td>5</td><td>+25%</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <a class="evidence-view-link">View full dataset <svg viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>
+          </div>
+        </div>
+      </div>
+
+      <div class="source-card" id="src-pdf">
+        <div class="sc-top" data-toggle="ev-pdf">
+          <div class="sc-icon" style="background:#fff0f0">
+            <svg viewBox="0 0 20 20" fill="none"><rect x="3" y="2" width="14" height="16" rx="2" fill="none" stroke="#e05252" stroke-width="1.5"/><text x="10" y="13" font-size="6" fill="#e05252" text-anchor="middle" font-weight="700" font-family="sans-serif">PDF</text></svg>
+          </div>
+          <div class="sc-info">
+            <div class="sc-name">noaa_thermal_stress_report.pdf</div>
+            <div class="sc-meta">
+              <span class="sc-meta-tag"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Updated Jan 3, 2026</span>
+              <span class="sc-meta-dot"></span>
+              <span class="sc-reliability rel-high"><span class="sc-reliability-dot"></span>NOAA · Verified</span>
+            </div>
+            <div class="sc-used-for">
+              <div class="sc-used-label">Used for</div>
+              <div class="sc-used-item">SST anomaly baseline (+0.9°C)</div>
+              <div class="sc-used-item">Degree Heating Week methodology</div>
+            </div>
+          </div>
+        </div>
+        <div class="evidence-panel" id="ev-pdf">
+          <div class="evidence-inner">
+            <span class="evidence-type-badge badge-quote">PDF excerpt · p. 14</span>
+            <div class="evidence-quote">"Mean SST anomalies reached <mark>+0.9°C above the 1985–2000 baseline</mark> in the 2018–2023 period, a 2× acceleration vs. prior decades."</div>
+            <a class="evidence-view-link">View PDF page 14 <svg viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group-divider"></div>
+
+    <!-- ── CONNECTED ── -->
+    <div class="source-group">
+      <div class="group-header">
+        <span class="group-icon" style="color:#7c3aed">
+          <svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4.03 3-9 3S3 13.66 3 12"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/></svg>
+        </span>
+        <span class="group-label" style="color:#7c3aed">Connected</span>
+        <span class="group-count">1</span>
+      </div>
+      <div class="source-card" id="src-bq">
+        <div class="sc-top" data-toggle="ev-bq">
+          <div class="sc-icon" style="background:#f5f0ff">
+            <svg viewBox="0 0 20 20" fill="none"><path d="M10 2L17 6v8l-7 4-7-4V6z" fill="none" stroke="#7c3aed" stroke-width="1.4"/><line x1="10" y1="2" x2="10" y2="10" stroke="#7c3aed" stroke-width="1.2"/><line x1="10" y1="10" x2="17" y2="6" stroke="#7c3aed" stroke-width="1.2"/><line x1="10" y1="10" x2="3" y2="6" stroke="#7c3aed" stroke-width="1.2"/></svg>
+          </div>
+          <div class="sc-info">
+            <div class="sc-name">BigQuery: reef_monitoring_db</div>
+            <div class="sc-meta">
+              <span class="sc-meta-tag"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Synced 2h ago</span>
+              <span class="sc-meta-dot"></span>
+              <span class="sc-reliability rel-team"><span class="sc-reliability-dot"></span>Data Eng · Platform Team</span>
+            </div>
+            <div class="sc-used-for">
+              <div class="sc-used-label">Used for</div>
+              <div class="sc-used-item">Station-level monitoring metrics</div>
+              <div class="sc-used-item">Real-time temperature readings</div>
+            </div>
+          </div>
+        </div>
+        <div class="evidence-panel" id="ev-bq">
+          <div class="evidence-inner">
+            <span class="evidence-type-badge badge-query">Query result</span>
+            <div class="evidence-query"><span class="query-kw">SELECT</span> region, <span class="query-fn">AVG</span>(temp_anomaly) <span class="query-kw">AS</span> avg_sst<br><span class="query-kw">FROM</span> reef_monitoring_db.stations<br><span class="query-kw">WHERE</span> year <span class="query-kw">BETWEEN</span> <span class="query-str">2018</span> <span class="query-kw">AND</span> <span class="query-str">2024</span><br><span class="query-kw">GROUP BY</span> region <span class="query-kw">ORDER BY</span> avg_sst <span class="query-kw">DESC</span></div>
+            <div class="evidence-table-wrap">
+              <table class="evidence-table">
+                <thead><tr><th>Region</th><th>Avg SST Anomaly</th></tr></thead>
+                <tbody>
+                  <tr class="row-highlight"><td>Coral Triangle</td><td>+1.24°C</td></tr>
+                  <tr><td>Great Barrier Reef</td><td>+1.08°C</td></tr>
+                  <tr><td>Caribbean</td><td>+0.87°C</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <a class="evidence-view-link">Open in BigQuery <svg viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group-divider"></div>
+
+    <!-- ── WEB ── -->
+    <div class="source-group">
+      <div class="group-header">
+        <span class="group-icon" style="color:#2563eb">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3c-2.5 4-2.5 14 0 18M12 3c2.5 4 2.5 14 0 18"/><path d="M3.6 9h16.8M3.6 15h16.8"/></svg>
+        </span>
+        <span class="group-label" style="color:#2563eb">Web</span>
+        <span class="group-count">7</span>
+      </div>
+
+      <div class="source-card" id="src-eazybi">
+        <div class="sc-top" data-toggle="ev-eazybi">
+          <div class="sc-icon" style="background:#fff0f0">
+            <svg viewBox="0 0 20 20" fill="none"><rect x="1" y="7" width="4.5" height="11" rx="0.8" fill="#e63535"/><rect x="7.5" y="3" width="4.5" height="15" rx="0.8" fill="#2563eb"/><rect x="14" y="10" width="4.5" height="8" rx="0.8" fill="#16a34a"/></svg>
+          </div>
+          <div class="sc-info">
+            <div class="sc-name">eazybi.com</div>
+            <div class="sc-meta">
+              <span class="sc-meta-tag"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Accessed Mar 1, 2026</span>
+              <span class="sc-meta-dot"></span>
+              <span class="sc-reliability rel-medium"><span class="sc-reliability-dot"></span>eazyBI Analytics Blog</span>
+            </div>
+            <div class="sc-used-for">
+              <div class="sc-used-label">Used for</div>
+              <div class="sc-used-item">Scatter plot guidance for numeric variables</div>
+              <div class="sc-used-item">Chart selection decision framework</div>
+            </div>
+          </div>
+        </div>
+        <div class="evidence-panel" id="ev-eazybi">
+          <div class="evidence-inner">
+            <span class="evidence-type-badge badge-quote">Web quote</span>
+            <div class="evidence-quote">"Use a scatter plot when you want to show the <mark>relationship between two numeric variables</mark> — it reveals correlations, clusters, and outliers that bar or line charts cannot expose."</div>
+            <a class="evidence-view-link">View source page <svg viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>
+          </div>
+        </div>
+      </div>
+
+      <div class="source-card" id="src-chartio">
+        <div class="sc-top" data-toggle="ev-chartio">
+          <div class="sc-icon" style="background:#fff5f5">
+            <svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7.5" fill="none" stroke="#e05252" stroke-width="1.5"/><path d="M10 10 L10 2.5 A7.5 7.5 0 0 1 17.5 10 Z" fill="#e05252"/><path d="M10 10 L17.5 10 A7.5 7.5 0 0 1 4.5 15.5 Z" fill="#2563eb"/></svg>
+          </div>
+          <div class="sc-info">
+            <div class="sc-name">chartio.com</div>
+            <div class="sc-meta">
+              <span class="sc-meta-tag"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Accessed Feb 28, 2026</span>
+              <span class="sc-meta-dot"></span>
+              <span class="sc-reliability rel-medium"><span class="sc-reliability-dot"></span>Chartio / Atlassian</span>
+            </div>
+            <div class="sc-used-for">
+              <div class="sc-used-label">Used for</div>
+              <div class="sc-used-item">Pie &amp; donut chart best practices</div>
+              <div class="sc-used-item">Part-to-whole visualization guidance</div>
+            </div>
+          </div>
+        </div>
+        <div class="evidence-panel" id="ev-chartio">
+          <div class="evidence-inner">
+            <span class="evidence-type-badge badge-quote">Web quote</span>
+            <div class="evidence-quote">"Pie charts are most effective when you have <mark>fewer than 6 categories</mark> and the proportions are meaningfully different. For more segments, prefer a bar chart."</div>
+            <a class="evidence-view-link">View source page <svg viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>
+          </div>
+        </div>
+      </div>
+
+      <div class="source-card" id="src-tableau">
+        <div class="sc-top" data-toggle="ev-tableau">
+          <div class="sc-icon" style="background:#f0fff8">
+            <svg viewBox="0 0 20 20" fill="none"><polyline points="1,15 5,9 9,12 13,5 19,8" stroke="#16a34a" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="sc-info">
+            <div class="sc-name">tableau.com</div>
+            <div class="sc-meta">
+              <span class="sc-meta-tag"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Accessed Mar 2, 2026</span>
+              <span class="sc-meta-dot"></span>
+              <span class="sc-reliability rel-high"><span class="sc-reliability-dot"></span>Tableau / Salesforce</span>
+            </div>
+            <div class="sc-used-for">
+              <div class="sc-used-label">Used for</div>
+              <div class="sc-used-item">Line &amp; area chart best practices</div>
+              <div class="sc-used-item">Time-series visualization guidance</div>
+            </div>
+          </div>
+        </div>
+        <div class="evidence-panel" id="ev-tableau">
+          <div class="evidence-inner">
+            <span class="evidence-type-badge badge-quote">Web quote</span>
+            <div class="evidence-quote">"Line charts are best for <mark>continuous data with a clear time ordering</mark>. Use area charts when you want to emphasize cumulative magnitude alongside trend direction."</div>
+            <a class="evidence-view-link">View source page <svg viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>
+          </div>
+        </div>
+      </div>
+
+      <div class="source-card" id="src-dw">
+        <div class="sc-top" data-toggle="ev-dw">
+          <div class="sc-icon" style="background:#f0f4ff">
+            <svg viewBox="0 0 20 20" fill="none"><rect x="2" y="2" width="16" height="16" rx="2" stroke="#2563eb" stroke-width="1.4" fill="none"/><text x="10" y="13.5" font-size="7" fill="#2563eb" text-anchor="middle" font-family="monospace" font-weight="700">D</text></svg>
+          </div>
+          <div class="sc-info">
+            <div class="sc-name">datawrapper.de</div>
+            <div class="sc-meta">
+              <span class="sc-meta-tag"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Accessed Feb 27, 2026</span>
+              <span class="sc-meta-dot"></span>
+              <span class="sc-reliability rel-high"><span class="sc-reliability-dot"></span>Datawrapper GmbH</span>
+            </div>
+            <div class="sc-used-for">
+              <div class="sc-used-label">Used for</div>
+              <div class="sc-used-item">Overview of 40 visualization types</div>
+            </div>
+          </div>
+        </div>
+        <div class="evidence-panel" id="ev-dw"></div>
+      </div>
+
+      <div class="source-card" id="src-nn">
+        <div class="sc-top" data-toggle="ev-nn">
+          <div class="sc-icon" style="background:#fff8f0">
+            <svg viewBox="0 0 20 20" fill="none"><text x="2" y="14" font-size="7" fill="#e84800" font-family="sans-serif" font-weight="900">NN/G</text></svg>
+          </div>
+          <div class="sc-info">
+            <div class="sc-name">nngroup.com</div>
+            <div class="sc-meta">
+              <span class="sc-meta-tag"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Accessed Feb 26, 2026</span>
+              <span class="sc-meta-dot"></span>
+              <span class="sc-reliability rel-high"><span class="sc-reliability-dot"></span>Nielsen Norman Group</span>
+            </div>
+            <div class="sc-used-for">
+              <div class="sc-used-label">Used for</div>
+              <div class="sc-used-item">UX data visualization best practices</div>
+            </div>
+          </div>
+        </div>
+        <div class="evidence-panel" id="ev-nn"></div>
+      </div>
+
+      <div class="source-card" id="src-hc">
+        <div class="sc-top" data-toggle="ev-hc">
+          <div class="sc-icon" style="background:#f0f6ff">
+            <svg viewBox="0 0 20 20" fill="none"><polygon points="10,2 18,16 2,16" fill="none" stroke="#1e6fbd" stroke-width="1.4"/><line x1="10" y1="7" x2="10" y2="12" stroke="#1e6fbd" stroke-width="1.2"/><circle cx="10" cy="13.5" r="0.8" fill="#1e6fbd"/></svg>
+          </div>
+          <div class="sc-info">
+            <div class="sc-name">highcharts.com</div>
+            <div class="sc-meta">
+              <span class="sc-meta-tag"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Accessed Mar 1, 2026</span>
+              <span class="sc-meta-dot"></span>
+              <span class="sc-reliability rel-medium"><span class="sc-reliability-dot"></span>Highsoft / Highcharts</span>
+            </div>
+            <div class="sc-used-for">
+              <div class="sc-used-label">Used for</div>
+              <div class="sc-used-item">Common chart mistakes to avoid</div>
+            </div>
+          </div>
+        </div>
+        <div class="evidence-panel" id="ev-hc"></div>
+      </div>
+
+      <div class="source-card" id="src-pbi">
+        <div class="sc-top" data-toggle="ev-pbi">
+          <div class="sc-icon" style="background:#fffbf0">
+            <svg viewBox="0 0 20 20" fill="none"><rect x="2" y="6" width="4.5" height="12" rx="0.8" fill="#e0a800"/><rect x="7.5" y="9" width="4.5" height="9" rx="0.8" fill="#f97316"/><rect x="13" y="3" width="4.5" height="15" rx="0.8" fill="#dc2626"/></svg>
+          </div>
+          <div class="sc-info">
+            <div class="sc-name">learn.microsoft.com / power-bi</div>
+            <div class="sc-meta">
+              <span class="sc-meta-tag"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Accessed Feb 24, 2026</span>
+              <span class="sc-meta-dot"></span>
+              <span class="sc-reliability rel-high"><span class="sc-reliability-dot"></span>Microsoft Docs</span>
+            </div>
+            <div class="sc-used-for">
+              <div class="sc-used-label">Used for</div>
+              <div class="sc-used-item">Power BI visualization type reference</div>
+            </div>
+          </div>
+        </div>
+        <div class="evidence-panel" id="ev-pbi"></div>
+      </div>
+
+    </div><!-- /web group -->
+  </div><!-- /drawer-body -->
+</div><!-- /sources-drawer -->
+
+<!-- ── Response card ── -->
+<div class="response-wrap">
+  <div class="response-body">
+    <ul>
+      <li>
+        <span>Relationship between two numeric variables → scatter plot.
+          <span class="source-ref" tabindex="0" data-src-id="eazybi" data-name="eazybi.com" data-icon-bg="#fff0f0" data-favicon="bars" data-title="Data Visualization – How to Pick the Right Chart Type? - eazyBI" data-desc="Learn best practices, chart types, and how to pick the right visualization for your data.">
+            <span class="source-favicon"><svg viewBox="0 0 14 14" fill="none"><rect x="1" y="5" width="3" height="8" rx="0.8" fill="#e63535"/><rect x="5.5" y="2" width="3" height="11" rx="0.8" fill="#2563eb"/><rect x="10" y="7" width="3" height="6" rx="0.8" fill="#16a34a"/></svg></span>
+            eazybi
+          </span>
+        </span>
+      </li>
+      <li>
+        <span>Compare parts of a whole → pie or donut chart.
+          <span class="source-ref" tabindex="0" data-src-id="chartio" data-name="chartio.com" data-icon-bg="#fff5f5" data-favicon="pie" data-title="The Ultimate Guide to Pie Charts and When to Use Them" data-desc="Pie charts are best for proportional data with fewer than 6 categories.">
+            <span class="source-favicon"><svg viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" fill="none" stroke="#e05252" stroke-width="1.5"/><path d="M7 7 L7 1.5 A5.5 5.5 0 0 1 12.5 7 Z" fill="#e05252"/><path d="M7 7 L12.5 7 A5.5 5.5 0 0 1 3.6 11.4 Z" fill="#2563eb"/></svg></span>
+            chartio
+          </span>
+        </span>
+      </li>
+      <li>
+        <span>Track change over time → line or area chart.
+          <span class="source-ref" tabindex="0" data-src-id="tableau" data-name="tableau.com" data-icon-bg="#f0fff8" data-favicon="line" data-title="Line Charts: When to Use Them and Best Practices - Tableau" data-desc="Line charts are ideal for trends over continuous time; use area charts for cumulative emphasis.">
+            <span class="source-favicon"><svg viewBox="0 0 14 14" fill="none"><polyline points="1,10 4,6 7,8 10,3 13,5" stroke="#16a34a" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            tableau
+          </span>
+        </span>
+      </li>
+    </ul>
+    <p>If you paste a small sample of your data, I'll tell you: "Use a <u>___</u> chart in your app" so you can build it quickly.</p>
+  </div>
+
+  <div class="toolbar">
+    <button class="tool-btn" aria-label="Share"><svg viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></button>
+    <button class="tool-btn" aria-label="Download"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>
+    <button class="tool-btn" aria-label="Copy"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button>
+    <button class="tool-btn" aria-label="Retry"><svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg></button>
+    <div class="tool-divider"></div>
+    <button class="sources-btn" id="sourcesBtn">
+      <span class="favicon-stack">
+        <span class="fav" style="background:#fff0f0"><svg viewBox="0 0 14 14" fill="none"><rect x="1" y="5" width="3" height="8" rx="0.7" fill="#e63535"/><rect x="5.5" y="2" width="3" height="11" rx="0.7" fill="#2563eb"/><rect x="10" y="7" width="3" height="6" rx="0.7" fill="#16a34a"/></svg></span>
+        <span class="fav" style="background:#f5f0ff"><svg viewBox="0 0 14 14" fill="none"><polyline points="1,10 4,6 7,8 10,3 13,5" stroke="#7c3aed" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="fav" style="background:#f0f4ff"><svg viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="4.5" fill="none" stroke="#2563eb" stroke-width="1.5"/><path d="M7 7 L7 2.5 A4.5 4.5 0 0 1 11.5 7 Z" fill="#2563eb"/></svg></span>
+      </span>
+      10 sources
+    </button>
+  </div>
+
+  <div class="bottom-bar"></div>
+
+  <div class="followups">
+    <div class="followups-heading">Follow-ups</div>
+    <div class="followup-list">
+      <div class="followup-item">Which chart type works best for time-series data with multiple categories?<span class="followup-arrow"><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span></div>
+      <div class="followup-item">Can you show me a scatter plot example with my uploaded dataset?<span class="followup-arrow"><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span></div>
+      <div class="followup-item">What's the difference between a bar chart and a histogram?<span class="followup-arrow"><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const popover  = document.getElementById('sourcePopover');
+  const popIcon  = document.getElementById('popIcon');
+  const popName  = document.getElementById('popName');
+  const popTitle = document.getElementById('popTitle');
+  const popDesc  = document.getElementById('popDesc');
+
+  const faviconSVGs = {
+    bars: `<svg viewBox="0 0 20 20" fill="none"><rect x="1" y="7" width="4.5" height="11" rx="0.8" fill="#e63535"/><rect x="7.5" y="3" width="4.5" height="15" rx="0.8" fill="#2563eb"/><rect x="14" y="10" width="4.5" height="8" rx="0.8" fill="#16a34a"/></svg>`,
+    pie:  `<svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7.5" fill="none" stroke="#e05252" stroke-width="1.5"/><path d="M10 10 L10 2.5 A7.5 7.5 0 0 1 17.5 10 Z" fill="#e05252"/><path d="M10 10 L17.5 10 A7.5 7.5 0 0 1 4.5 15.5 Z" fill="#2563eb"/></svg>`,
+    line: `<svg viewBox="0 0 20 20" fill="none"><polyline points="1,15 5,9 9,12 13,5 19,8" stroke="#16a34a" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  };
+
+  let hideTimer = null;
+  let activePill = null;
+
+  /* ── Popover hover ── */
+  document.querySelectorAll('.source-ref').forEach(pill => {
+    pill.addEventListener('mouseenter', () => {
+      clearTimeout(hideTimer);
+      const rect = pill.getBoundingClientRect();
+      const d = pill.dataset;
+      popIcon.style.background = d.iconBg || '#f5f4f0';
+      popIcon.innerHTML = faviconSVGs[d.favicon] || '';
+      popName.textContent  = d.name;
+      popTitle.textContent = d.title;
+      popDesc.textContent  = d.desc;
+      let top  = rect.bottom + 8;
+      let left = rect.left;
+      const maxLeft = window.innerWidth - 278 - 10;
+      if (left > maxLeft) left = maxLeft;
+      popover.style.top  = top  + 'px';
+      popover.style.left = left + 'px';
+      const arrowLeft = Math.min(Math.max(rect.left + rect.width / 2 - left - 4, 10), 248);
+      popover.style.setProperty('--arrow-left', arrowLeft + 'px');
+      popover.classList.add('visible');
+    });
+    pill.addEventListener('mouseleave', () => {
+      hideTimer = setTimeout(() => popover.classList.remove('visible'), 80);
+    });
+
+    /* ── Pill click → open drawer + jump to evidence ── */
+    pill.addEventListener('click', e => {
+      e.stopPropagation();
+      popover.classList.remove('visible');
+      clearTimeout(hideTimer);
+
+      const srcId = pill.dataset.srcId;
+
+      if (activePill === pill) {
+        // toggle off
+        pill.classList.remove('active');
+        document.getElementById('src-' + srcId)?.classList.remove('highlighted');
+        document.getElementById('ev-'  + srcId)?.classList.remove('open');
+        activePill = null;
+        closeDrawer();
+        return;
+      }
+
+      // Deactivate previous
+      if (activePill) {
+        const prev = activePill.dataset.srcId;
+        activePill.classList.remove('active');
+        document.getElementById('src-' + prev)?.classList.remove('highlighted');
+        document.getElementById('ev-'  + prev)?.classList.remove('open');
+      }
+      activePill = pill;
+      pill.classList.add('active');
+
+      openDrawer();
+      setTimeout(() => {
+        const card = document.getElementById('src-' + srcId);
+        const ev   = document.getElementById('ev-'  + srcId);
+        card?.classList.add('highlighted');
+        ev?.classList.add('open');
+        card?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 90);
+    });
+  });
+
+  popover.addEventListener('mouseenter', () => clearTimeout(hideTimer));
+  popover.addEventListener('mouseleave', () => popover.classList.remove('visible'));
+
+  /* arrow CSS */
+  const s = document.createElement('style');
+  s.textContent = `.source-popover::before { left: var(--arrow-left, 18px); }`;
+  document.head.appendChild(s);
+
+  /* ── Drawer ── */
+  const drawer  = document.getElementById('sourceDrawer');
+  const overlay = document.getElementById('overlay');
+
+  function openDrawer()  { drawer.classList.add('open');  overlay.classList.add('open');  }
+  function closeDrawer() {
+    drawer.classList.remove('open'); overlay.classList.remove('open');
+    if (activePill) {
+      const prev = activePill.dataset.srcId;
+      activePill.classList.remove('active');
+      document.getElementById('src-' + prev)?.classList.remove('highlighted');
+      document.getElementById('ev-'  + prev)?.classList.remove('open');
+      activePill = null;
+    }
+  }
+
+  document.getElementById('sourcesBtn').addEventListener('click', openDrawer);
+  document.getElementById('drawerClose').addEventListener('click', closeDrawer);
+  overlay.addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+
+  /* Manual expand via clicking sc-top */
+  document.querySelectorAll('.sc-top').forEach(top => {
+    top.addEventListener('click', () => {
+      document.getElementById(top.dataset.toggle)?.classList.toggle('open');
+    });
+  });
+</script>
+</body>
+</html>

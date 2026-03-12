@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rewrite Question Modal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:          #0f0f10;
+      --modal-bg:    #1a1a1c;
+      --border:      rgba(255,255,255,0.09);
+      --row-checked: rgba(255,255,255,0.05);
+      --text:        #f0f0ee;
+      --text-muted:  rgba(240,240,238,0.38);
+      --text-sub:    rgba(240,240,238,0.55);
+      --blue:        #6b8ef8;
+      --orange:      #c96840;
+      --orange-hover:#b55a34;
+      --radius:      16px;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Inter', sans-serif;
+      padding: 24px;
+    }
+
+    /* ── Modal ── */
+    .modal {
+      width: 100%;
+      max-width: 680px;
+      background: var(--modal-bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 8px 48px rgba(0,0,0,0.5), 0 2px 8px rgba(0,0,0,0.3);
+      animation: pop 0.22s cubic-bezier(.34,1.4,.64,1) both;
+    }
+    @keyframes pop {
+      from { opacity: 0; transform: scale(0.96) translateY(8px); }
+      to   { opacity: 1; transform: scale(1)    translateY(0); }
+    }
+
+    /* ── Header ── */
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 22px 24px 18px;
+      gap: 16px;
+    }
+
+    .header-left { flex: 1; }
+
+    .original-query {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 10px 3px 7px;
+      margin-bottom: 10px;
+      letter-spacing: 0.01em;
+    }
+    .original-query-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--orange);
+      flex-shrink: 0;
+    }
+
+    .modal-title {
+      font-family: 'Inter', serif;
+      font-size: clamp(20px, 3vw, 24px);
+      font-weight: 400;
+      color: var(--text);
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+      padding-top: 3px;
+    }
+
+    .pagination {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .pag-btn {
+      width: 22px; height: 22px;
+      border-radius: 5px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      color: var(--text-muted);
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.12s, color 0.12s;
+    }
+    .pag-btn:hover:not(:disabled) { background: rgba(255,255,255,0.08); color: var(--text); }
+    .pag-btn:disabled { opacity: 0.3; cursor: default; }
+    .pag-btn svg { width: 13px; height: 13px; stroke: currentColor; stroke-width: 2; fill: none; }
+
+    .close-btn {
+      width: 26px; height: 26px;
+      border-radius: 6px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      color: var(--text-muted);
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.12s, color 0.12s;
+    }
+    .close-btn:hover { background: rgba(255,255,255,0.08); color: var(--text); }
+    .close-btn svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2; fill: none; }
+
+    /* ── Options list ── */
+    .options-list {
+      border-top: 1px solid var(--border);
+    }
+
+    .option {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 17px 24px;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.1s;
+      user-select: none;
+    }
+    .option:last-child { border-bottom: none; }
+    .option:hover { background: rgba(255,255,255,0.03); }
+    .option.checked { background: var(--row-checked); }
+    .option.checked:hover { background: rgba(255,255,255,0.08); }
+
+    /* Custom checkbox */
+    .checkbox {
+      width: 22px; height: 22px;
+      border-radius: 6px;
+      border: 1.5px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.04);
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .option.checked .checkbox {
+      background: var(--blue);
+      border-color: var(--blue);
+    }
+    .checkbox svg {
+      width: 13px; height: 13px;
+      stroke: white;
+      stroke-width: 2.5;
+      fill: none;
+      opacity: 0;
+      transform: scale(0.6);
+      transition: opacity 0.12s, transform 0.12s;
+    }
+    .option.checked .checkbox svg {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .option-text {
+      font-size: 15px;
+      color: var(--text);
+      line-height: 1.4;
+      flex: 1;
+    }
+    .option.muted .option-text { color: var(--text-muted); }
+
+    /* ── Footer ── */
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 24px;
+      border-top: 1px solid var(--border);
+      background: #141415;
+    }
+
+    .selected-count {
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+    .selected-count strong {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .footer-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .skip-btn {
+      padding: 9px 20px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.06);
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .skip-btn:hover { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.18); }
+
+    .submit-btn {
+      width: 42px; height: 42px;
+      border-radius: 10px;
+      border: none;
+      background: var(--orange);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .submit-btn:hover { background: var(--orange-hover); transform: scale(1.04); }
+    .submit-btn:active { transform: scale(0.98); }
+    .submit-btn svg { width: 18px; height: 18px; stroke: white; stroke-width: 2.5; fill: none; }
+    .submit-btn:disabled { opacity: 0.4; cursor: default; transform: none; }
+  </style>
+</head>
+<body>
+
+<div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+
+  <!-- Header -->
+  <div class="modal-header">
+    <div class="header-left">
+      <div class="original-query">
+        <span class="original-query-dot"></span>
+        You typed: "Analyze this"
+      </div>
+      <h1 class="modal-title" id="modal-title">Want me to make this<br>more specific?</h1>
+    </div>
+    <div class="header-right">
+      <div class="pagination">
+        <button class="pag-btn" disabled aria-label="Previous">
+          <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <span>2 of 2</span>
+        <button class="pag-btn" disabled aria-label="Next">
+          <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+      <button class="close-btn" aria-label="Close">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Options -->
+  <div class="options-list" id="optionsList">
+
+    <div class="option checked" data-idx="0">
+      <div class="checkbox">
+        <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <span class="option-text">What are the top 5 changes month-over-month?</span>
+    </div>
+
+    <div class="option" data-idx="1">
+      <div class="checkbox">
+        <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <span class="option-text">Which districts have the highest impact and why?</span>
+    </div>
+
+    <div class="option" data-idx="2">
+      <div class="checkbox">
+        <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <span class="option-text">Create a chart showing trend over time + key drivers.</span>
+    </div>
+
+    <div class="option muted" data-idx="3">
+      <div class="checkbox">
+        <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <span class="option-text">Write my own question</span>
+    </div>
+
+  </div>
+
+  <!-- Footer -->
+  <div class="modal-footer">
+    <span class="selected-count" id="countLabel"><strong>1</strong> selected</span>
+    <div class="footer-actions">
+      <button class="skip-btn">Skip</button>
+      <button class="submit-btn" aria-label="Use selected">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const options   = document.querySelectorAll('.option');
+  const countLabel = document.getElementById('countLabel');
+  const submitBtn  = document.querySelector('.submit-btn');
+
+  function updateCount() {
+    const n = document.querySelectorAll('.option.checked').length;
+    countLabel.innerHTML = n === 0
+      ? '<span style="color:var(--text-muted)">None selected</span>'
+      : `<strong>${n}</strong> selected`;
+    submitBtn.disabled = n === 0;
+  }
+
+  options.forEach(opt => {
+    opt.addEventListener('click', () => {
+      opt.classList.toggle('checked');
+      updateCount();
+    });
+  });
+
+  document.querySelector('.close-btn').addEventListener('click', () => {
+    document.querySelector('.modal').style.transition = 'opacity 0.18s, transform 0.18s';
+    document.querySelector('.modal').style.opacity = '0';
+    document.querySelector('.modal').style.transform = 'scale(0.97)';
+  });
+
+  document.querySelector('.skip-btn').addEventListener('click', () => {
+    document.querySelector('.modal').style.transition = 'opacity 0.18s';
+    document.querySelector('.modal').style.opacity = '0';
+  });
+
+  updateCount();
+</script>
+</body>
+</html>

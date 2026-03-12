@@ -1,0 +1,2046 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QueryHat — Enterprise</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #ffffff;
+      --bg-sub:   #f9f9f9;
+      --border:   #e8e8e8;
+      --text:     #1a1a1a;
+      --muted:    #888;
+      --sub:      #aaa;
+      --accent:   #4d52e6;
+      --accent-h: #3b40cc;
+      --card:     #f7f6f3;
+      --pill:     #f0f0f0;
+      --input:    #f6f6f6;
+      --green:    #22c55e;
+      --sw:       232px;
+      --r:        12px;
+    }
+
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); height: 100vh; overflow: hidden; display: flex; }
+
+    /* ─── SIDEBAR ─── */
+    .sidebar { width: var(--sw); flex-shrink: 0; border-right: 1px solid var(--border); display: flex; flex-direction: column; height: 100vh; transition: width .2s; }
+    .sidebar.collapsed { width: 0; border-right: none; overflow: hidden; }
+
+    .sb-brand { display: flex; align-items: center; gap: 9px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+    .sb-logo { width: 30px; height: 30px; background: #1a1a1a; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .sb-logo svg { width: 15px; height: 15px; stroke: #fff; stroke-width: 2; fill: none; }
+    .sb-brand-text { flex: 1; }
+    .sb-brand-name { font-size: 13px; font-weight: 600; }
+    .sb-brand-sub  { font-size: 11px; color: var(--muted); }
+    .sb-brand-chev svg { width: 14px; height: 14px; stroke: var(--sub); stroke-width: 2; fill: none; }
+
+    .sb-nav { flex: 1; overflow-y: auto; padding: 6px 0; }
+    .sb-nav::-webkit-scrollbar { width: 0; }
+
+    .sb-sec-head { display: flex; align-items: center; gap: 8px; padding: 8px 16px; font-size: 12.5px; font-weight: 500; cursor: pointer; user-select: none; }
+    .sb-sec-head:hover { background: var(--pill); }
+    .sb-sec-head svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2; fill: none; flex-shrink: 0; }
+    .sb-sec-head .chev { margin-left: auto; color: var(--sub); }
+    .sb-sec-head .chev svg { width: 12px; height: 12px; }
+
+    .sb-items { padding-bottom: 6px; }
+    .sb-item { padding: 6px 16px 6px 38px; font-size: 12.5px; color: var(--muted); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background .1s, color .1s; background: none; border: none; text-align: left; width: 100%; }
+    .sb-item:hover { background: var(--pill); color: var(--text); }
+    .sb-item.active { color: var(--text); font-weight: 500; }
+    .sb-new-chat { color: #555; font-weight: 600; }
+
+    .sb-footer { padding: 14px 16px; border-top: 1px solid var(--border); }
+    .sb-footer-btn { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); cursor: pointer; }
+    .sb-footer-btn svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2; fill: none; }
+    .sb-footer-btn:hover { color: var(--text); }
+
+    /* ─── MAIN ─── */
+    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+
+    .view { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+    .view.active { display: flex; }
+
+    /* ─── HOME VIEW ─── */
+    .home-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 24px 48px; overflow-y: auto; }
+    .home-wrap::-webkit-scrollbar { width: 4px; }
+    .home-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    .home-inner { width: 100%; max-width: 820px; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+
+    .home-heading { font-size: clamp(24px, 3vw, 32px); font-weight: 400; color: #222; letter-spacing: -.02em; text-align: center; }
+
+    .input-box { width: 100%; background: var(--input); border: 1px solid var(--border); border-radius: 16px; padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 12px; }
+
+    .file-previews { display: flex; gap: 8px; flex-wrap: wrap; }
+    .file-prev { width: 90px; border-radius: 10px; border: 1px solid var(--border); background: white; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+    .file-prev-img { width: 100%; height: 64px; background: var(--card); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .file-prev-img svg.icon { width: 22px; height: 22px; stroke: var(--muted); stroke-width: 1.5; fill: none; }
+    .file-prev-img svg.preview { width: 100%; height: 100%; display: block; }
+    .file-prev-name { padding: 4px 6px; font-size: 9.5px; color: var(--muted); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-top: 1px solid var(--border); font-weight: 500; }
+
+    .input-area { position: relative; }
+    .typing-placeholder { position: absolute; top: 0; left: 0; right: 0; font-family: 'Inter', sans-serif; font-size: 15px; color: #bbb; line-height: 1.5; pointer-events: none; white-space: pre-wrap; }
+    .typing-cursor { display: inline-block; width: 1.5px; height: .85em; background: #bbb; margin-left: 1px; vertical-align: text-bottom; animation: blink .75s step-end infinite; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+    .input-textarea { width: 100%; min-height: 90px; background: none; border: none; outline: none; resize: none; font-family: 'Inter', sans-serif; font-size: 15px; color: var(--text); line-height: 1.5; }
+
+    .input-footer { display: flex; align-items: center; justify-content: space-between; }
+    .input-actions { display: flex; gap: 8px; }
+    .input-btn { display: flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); font-family: 'Inter', sans-serif; font-size: 12.5px; color: #555; cursor: pointer; transition: background .12s; }
+    .input-btn:hover { background: var(--pill); }
+    .input-btn svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2; fill: none; }
+
+    .submit-btn { width: 36px; height: 36px; border-radius: 50%; background: var(--accent); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background .15s, transform .1s; }
+    .submit-btn:hover { background: var(--accent-h); transform: scale(1.06); }
+    .submit-btn svg { width: 16px; height: 16px; stroke: #fff; stroke-width: 2.5; fill: none; }
+
+    .suggestions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .sug-pill { padding: 8px 16px; border-radius: 999px; background: var(--pill); border: 1px solid var(--border); font-size: 13px; color: #444; cursor: pointer; font-family: 'Inter', sans-serif; transition: background .12s, border-color .12s; }
+    .sug-pill:hover { background: #e8e8e8; border-color: #d0d0d0; }
+
+    /* ─── HOME EXAMPLE CARDS ─── */
+    .home-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; width: 100%; }
+    .home-card { background: white; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; cursor: pointer; transition: box-shadow .15s, transform .15s; }
+    .home-card:hover { box-shadow: 0 4px 18px rgba(0,0,0,.07); transform: translateY(-2px); }
+    .home-card-img { width: 100%; height: 140px; overflow: hidden; background: var(--card); display: flex; align-items: center; justify-content: center; border-bottom: 1px solid var(--border); }
+    .home-card-img svg { width: 100%; height: 100%; }
+    .home-card-body { padding: 14px 15px 15px; }
+    .home-card-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+    .home-card-desc  { font-size: 12px; color: var(--muted); line-height: 1.45; }
+
+    /* ─── CHAT VIEW ─── */
+    .chat-title { padding: 26px 40px 12px; font-size: 20px; font-weight: 600; letter-spacing: -.02em; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; }
+    .chat-title-actions { display: flex; align-items: center; gap: 8px; }
+    .chat-title-btn { padding: 7px 12px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg); font-size: 12px; color: #555; cursor: pointer; }
+
+    .chat-messages { flex: 1; overflow-y: auto; padding: 4px 40px 20px; scroll-behavior: smooth; }
+    .chat-messages::-webkit-scrollbar { width: 4px; }
+    .chat-messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .msg-user { display: flex; justify-content: flex-end; margin-bottom: 24px; }
+    .msg-user-bubble { max-width: 58%; background: var(--pill); border: 1px solid var(--border); border-radius: 14px; border-top-right-radius: 3px; padding: 12px 16px; font-size: 14px; line-height: 1.6; }
+
+    .msg-ai { margin-bottom: 28px; max-width: 700px; }
+    .msg-ai-intro { font-size: 13.5px; color: var(--muted); margin-bottom: 14px; }
+
+    .msg-section-label {
+      font-size: 11px; font-weight: 700; color: var(--sub);
+      letter-spacing: .08em; text-transform: uppercase;
+      margin: 16px 0 10px;
+    }
+
+    .steps { display: flex; flex-direction: column; margin-bottom: 16px; }
+    .step { display: flex; gap: 12px; align-items: flex-start; position: relative; }
+    .step:not(:last-child)::after { content: ''; position: absolute; left: 5px; top: 15px; bottom: 0; width: 1px; background: var(--border); }
+    .step-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; margin-top: 3px; border: 1.5px solid #ccc; background: white; z-index: 1; transition: background .3s, border-color .3s; }
+    .step-dot.done { background: var(--green); border-color: var(--green); }
+    .step-dot.active { border-color: var(--accent); }
+    .step-body { flex: 1; padding-bottom: 14px; }
+    .step-label { font-size: 13.5px; color: var(--text); line-height: 1.4; }
+    .step-label.link { color: var(--muted); text-decoration: underline; cursor: pointer; }
+    .step-label.link:hover { color: var(--text); }
+    .step-sub { font-size: 12px; color: var(--sub); margin-top: 3px; display: flex; align-items: center; gap: 4px; cursor: pointer; }
+    .step-sub:hover { color: var(--muted); }
+    .step-sub svg { width: 12px; height: 12px; stroke: currentColor; stroke-width: 2; fill: none; }
+
+    .msg-answer { font-size: 14.5px; line-height: 1.75; color: var(--text); margin-bottom: 14px; }
+    .msg-answer strong { font-weight: 600; }
+
+    .msg-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .meta-help { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--border); font-size: 10px; color: var(--sub); cursor: help; }
+    .meta-help:hover .meta-tooltip { opacity: 1; transform: translateY(0); pointer-events: auto; }
+    .meta-tooltip {
+      position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(4px);
+      background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+      font-size: 11px; color: #666; width: 220px; box-shadow: 0 8px 18px rgba(0,0,0,.08);
+      opacity: 0; pointer-events: none; transition: opacity .12s, transform .12s;
+    }
+    .meta-label { font-size: 12px; color: var(--sub); font-weight: 600; }
+    .meta-value { font-size: 12px; color: var(--text); font-weight: 600; }
+    .meta-sep { color: var(--border); font-weight: 600; }
+
+    /* ─── CHAT COMPOSER ─── */
+    .composer-wrap { flex-shrink: 0; padding: 0 40px 24px; }
+    .composer { background: var(--input); border: 1px solid var(--border); border-radius: 16px; padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 10px; }
+    .composer.hidden { display: none; }
+
+    .clarify-overlay { display: block; }
+    .clarify-overlay.hidden { display: none; }
+    .clarify { width: 100%; background: #fff; border: 1px solid var(--border); border-radius: 18px; padding: 18px; box-shadow: 0 8px 22px rgba(0,0,0,.08); }
+    .clarify-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .clarify-title { font-size: 15px; font-weight: 600; color: var(--text); }
+    .clarify-step { font-size: 11.5px; color: var(--sub); }
+    .clarify-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+    .clarify-item { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--border); background: #fafafa; cursor: pointer; transition: background .12s, border-color .12s; font-size: 13.5px; color: var(--text); }
+    .clarify-item.active { background: #f5f8ff; border-color: var(--accent); }
+    .clarify-check { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid #bbb; display: inline-flex; align-items: center; justify-content: center; color: #fff; background: #fff; flex-shrink: 0; }
+    .clarify-item.active .clarify-check { background: var(--accent); border-color: var(--accent); }
+    .clarify-check svg { width: 12px; height: 12px; stroke: #fff; stroke-width: 2.5; fill: none; }
+    .clarify-input { width: 100%; border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; font-size: 13.5px; font-family: 'Inter', sans-serif; outline: none; background: #fff; }
+    .clarify-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+    .clarify-count { font-size: 11.5px; color: var(--sub); }
+    .clarify-actions { display: flex; align-items: center; gap: 8px; }
+    .clarify-btn { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: #fff; font-size: 12px; color: #555; cursor: pointer; }
+    .clarify-btn.primary { background: var(--accent); color: #fff; border: none; }
+    .composer-files { display: flex; gap: 8px; flex-wrap: wrap; }
+    .composer-textarea { width: 100%; min-height: 36px; max-height: 140px; background: none; border: none; outline: none; resize: none; font-family: 'Inter', sans-serif; font-size: 14px; color: var(--text); line-height: 1.5; }
+    .composer-textarea::placeholder { color: #bbb; }
+    .composer-footer { display: flex; align-items: center; justify-content: space-between; }
+    .composer-actions { display: flex; gap: 8px; }
+    .composer-btn { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); font-family: 'Inter', sans-serif; font-size: 12px; color: #555; cursor: pointer; transition: background .12s; }
+    .composer-btn:hover { background: var(--pill); }
+    .composer-btn svg { width: 13px; height: 13px; stroke: currentColor; stroke-width: 2; fill: none; }
+    .composer-send { width: 34px; height: 34px; border-radius: 50%; background: var(--accent); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background .15s, transform .1s; }
+    .composer-send:hover { background: var(--accent-h); transform: scale(1.06); }
+    .composer-send svg { width: 15px; height: 15px; stroke: #fff; stroke-width: 2.5; fill: none; }
+
+    /* ─── SIDE PANEL ─── */
+    .side-panel { width: 560px; min-width: 420px; max-width: 70vw; flex-shrink: 0; border-left: 1px solid var(--border); display: none; flex-direction: column; height: 100vh; overflow: hidden; background: var(--bg); position: relative; }
+    .side-panel.open { display: flex; }
+    .side-panel::before { content: ''; position: absolute; left: -4px; top: 0; bottom: 0; width: 8px; cursor: ew-resize; }
+
+    .chart-toolbar { display: flex; gap: 8px; margin-top: 10px; }
+    .chart-btn { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: #fff; font-size: 12px; color: #555; cursor: pointer; }
+    .chart-btn.primary { background: var(--accent); color: #fff; border: none; }
+
+    .chart-fullscreen {
+      position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none; align-items: center; justify-content: center; z-index: 300;
+    }
+    .chart-fullscreen.open { display: flex; }
+    .chart-fullscreen-content { background: #fff; padding: 20px; border-radius: 12px; max-width: 90vw; max-height: 90vh; overflow: auto; }
+
+    .panel-hdr { padding: 22px 24px 14px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+    .panel-hdr-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 3px; }
+    .panel-title { font-size: 16px; font-weight: 600; }
+    .panel-close { width: 28px; height: 28px; border-radius: 6px; border: none; background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+    .panel-close:hover { background: var(--pill); color: var(--text); }
+    .panel-close svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2; fill: none; }
+    .panel-subtitle { font-size: 12px; color: var(--muted); }
+
+    .panel-body { flex: 1; overflow-y: auto; padding: 16px 24px 20px; }
+    .panel-body::-webkit-scrollbar { width: 4px; }
+    .panel-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .src-group-title { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--sub); display: flex; align-items: center; gap: 8px; margin: 6px 0 10px; }
+    .src-group-count { font-size: 10.5px; color: #999; background: #eee; border-radius: 999px; padding: 2px 6px; font-weight: 600; }
+    .src-card { border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; margin-bottom: 12px; background: white; transition: background .12s, border-color .12s; }
+    .src-card.highlighted { border-color: var(--accent); background: #f5f8ff; }
+    .src-card-head { display: flex; gap: 10px; padding: 10px 12px; cursor: pointer; }
+    .src-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--bg-sub); }
+    .src-icon svg { width: 18px; height: 18px; display: block; }
+    .src-card-body { flex: 1; }
+    .src-card-name { font-size: 12.5px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+    .src-card-meta { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .src-meta-dot { width: 4px; height: 4px; border-radius: 50%; background: #ccc; }
+    .src-used { margin-top: 8px; font-size: 11.5px; color: var(--muted); }
+    .src-used span { display: block; margin-top: 3px; }
+    .src-evidence { border-top: 1px solid var(--border); padding: 10px 12px 12px; display: none; background: #fbfaf7; }
+    .src-card.open .src-evidence { display: block; }
+    .src-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 3px 8px; border-radius: 6px; background: #eef3ff; color: #4d52e6; margin-bottom: 8px; }
+    .src-quote { font-size: 12px; color: #333; line-height: 1.55; background: #f2f6ff; border-left: 3px solid #93b4f8; padding: 8px 10px; border-radius: 6px; }
+    .src-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    .src-table th { text-align: left; background: #f0ede8; color: #777; font-weight: 600; padding: 6px 8px; font-size: 10px; letter-spacing: .05em; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+    .src-table td { padding: 6px 8px; border-bottom: 1px solid #eee; }
+    .src-table tr:last-child td { border-bottom: none; }
+    .src-link { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; font-size: 11.5px; color: var(--accent); text-decoration: none; cursor: pointer; }
+
+    .panel-add { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 10px; border-radius: var(--r); border: 1.5px dashed var(--border); background: none; font-family: 'Inter', sans-serif; font-size: 13px; color: var(--muted); cursor: pointer; transition: border-color .12s, color .12s; margin-top: 4px; }
+    .panel-add:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ─── ANALYSIS PANEL (CHART/SUMMARY/SOURCES) ─── */
+    .analysis-hdr { padding: 18px 22px 0; border-bottom: 1px solid var(--border); }
+    .analysis-hdr-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .analysis-label { font-size: 11px; color: var(--sub); margin-bottom: 4px; }
+    .analysis-title { font-size: 16px; font-weight: 600; color: var(--text); letter-spacing: -0.02em; }
+    .analysis-tabs { display: flex; gap: 6px; padding-bottom: 8px; }
+    .analysis-tab {
+      font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 500;
+      padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--muted); cursor: pointer;
+    }
+    .analysis-tab.active { color: var(--accent); border-color: rgba(77,82,230,.25); background: #f5f8ff; }
+    .analysis-body { overflow-y: auto; padding: 16px 24px 22px; }
+    .analysis-panel { display: none; }
+    .analysis-panel.active { display: block; }
+    .analysis-section { margin-bottom: 16px; }
+    .analysis-section:last-child { margin-bottom: 0; }
+    .analysis-section-label {
+      font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+      color: var(--sub); margin-bottom: 8px;
+    }
+    .analysis-chart-wrap { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #fff; }
+    .analysis-takeaways { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .analysis-takeaways li { font-size: 13px; color: var(--text); line-height: 1.5; }
+    .analysis-para { font-size: 13px; color: var(--muted); line-height: 1.7; }
+    .analysis-missing { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .analysis-missing li { font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+    .analysis-missing strong { color: var(--text); font-weight: 600; }
+
+    .chart-summary-title { font-size: 13.5px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+    .chart-summary-text { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 14px; }
+    .insights-title { font-size: 12.5px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+    .insights { list-style: none; margin-bottom: 16px; }
+    .insights li { font-size: 12.5px; color: var(--muted); line-height: 1.5; padding-left: 14px; position: relative; margin-bottom: 6px; }
+    .insights li::before { content: '•'; position: absolute; left: 0; color: var(--accent); }
+    .chart-actions { display: flex; gap: 8px; }
+    .chart-btn { padding: 7px 15px; border-radius: 8px; font-size: 12px; font-family: 'Inter', sans-serif; cursor: pointer; display: flex; align-items: center; gap: 5px; transition: background .12s; }
+    .chart-btn.primary { background: var(--accent); color: white; border: none; }
+    .chart-btn.primary:hover { background: var(--accent-h); }
+    .chart-btn.secondary { background: none; color: var(--muted); border: 1px solid var(--border); }
+    .chart-btn.secondary:hover { background: var(--pill); color: var(--text); }
+    .chart-btn svg { width: 12px; height: 12px; stroke: currentColor; stroke-width: 2; fill: none; }
+
+    /* ─── PROJECTS VIEW ─── */
+    .proj-wrap { flex: 1; overflow-y: auto; padding: 32px 40px; }
+    .proj-wrap::-webkit-scrollbar { width: 4px; }
+    .proj-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    .proj-main-title { font-size: 22px; font-weight: 600; letter-spacing: -.02em; margin-bottom: 30px; }
+    .proj-section { margin-bottom: 36px; }
+    .proj-sec-hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .proj-sec-title { font-size: 15px; font-weight: 500; }
+    .proj-sec-btn { display: flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 8px; border: none; font-family: 'Inter', sans-serif; font-size: 12.5px; font-weight: 500; cursor: pointer; }
+    .proj-sec-btn.filled { background: var(--accent); color: white; }
+    .proj-sec-btn.filled:hover { background: var(--accent-h); }
+    .proj-sec-btn.outline { background: none; color: var(--muted); border: 1px solid var(--border); }
+    .proj-sec-btn.outline:hover { background: var(--pill); color: var(--text); }
+
+    .proj-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+    .proj-card { border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; cursor: pointer; transition: box-shadow .15s, transform .15s; }
+    .proj-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,.07); transform: translateY(-2px); }
+    .proj-card-img { width: 100%; height: 108px; background: var(--card); overflow: hidden; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: center; }
+    .proj-card-img svg { width: 100%; height: 100%; }
+    .proj-card-name { padding: 10px 12px; font-size: 12.5px; font-weight: 600; }
+
+    .data-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+    .data-card { border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; cursor: pointer; transition: box-shadow .15s; }
+    .data-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,.06); }
+    .data-card-img { width: 100%; height: 76px; background: var(--card); overflow: hidden; }
+    .data-card-img svg { width: 100%; height: 100%; }
+    .data-card-foot { padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--border); }
+    .data-card-name { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .data-card-more svg { width: 14px; height: 14px; stroke: var(--sub); stroke-width: 2; fill: none; cursor: pointer; }
+
+    /* ─── DRAG OVERLAY ─── */
+    .drag-overlay { position: fixed; inset: 0; background: rgba(77,82,230,.05); border: 2px dashed rgba(77,82,230,.35); z-index: 400; display: none; align-items: center; justify-content: center; font-size: 16px; font-weight: 500; color: var(--accent); pointer-events: none; }
+    .drag-overlay.show { display: flex; }
+    #fileInput { display: none; }
+
+    /* ─── UPLOAD MODAL ─── */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.38); z-index: 300; display: none; align-items: center; justify-content: center; padding: 24px; backdrop-filter: blur(3px); }
+    .modal-overlay.open { display: flex; }
+
+    .upload-modal { background: white; border-radius: 22px; width: 100%; max-width: 520px; box-shadow: 0 24px 64px rgba(0,0,0,.14); overflow: hidden; }
+
+    /* Header row */
+    .um-header { display: flex; align-items: flex-start; justify-content: space-between; padding: 28px 28px 0; }
+    .um-title { font-size: 19px; font-weight: 600; color: var(--text); letter-spacing: -.02em; line-height: 1.35; max-width: 340px; }
+    .um-close { width: 30px; height: 30px; border-radius: 8px; border: none; background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--muted); flex-shrink: 0; margin-top: 1px; transition: background .12s; }
+    .um-close:hover { background: var(--pill); color: var(--text); }
+    .um-close svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 2; fill: none; }
+
+    /* Drop zone */
+    .um-body { padding: 20px 28px 28px; display: flex; flex-direction: column; gap: 0; }
+
+    .um-dropzone { background: var(--input); border: 1.5px dashed #d0d0d0; border-radius: 16px; padding: 32px 24px; text-align: center; transition: border-color .15s, background .15s; cursor: pointer; }
+    .um-dropzone:hover { border-color: #b8b8b8; }
+    .um-dropzone.dragover { border-color: var(--accent); background: rgba(77,82,230,.04); }
+
+    .um-dz-icon { width: 48px; height: 48px; border-radius: 13px; background: white; border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; margin: 0 auto 14px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+    .um-dz-icon svg { width: 21px; height: 21px; stroke: #555; stroke-width: 1.8; fill: none; }
+
+    .um-dz-title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+    .um-dz-sub { font-size: 12.5px; color: var(--muted); margin-bottom: 20px; line-height: 1.4; }
+
+    .um-browse-btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 20px; border-radius: 999px; background: var(--text); border: none; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 500; color: white; cursor: pointer; transition: opacity .15s; }
+    .um-browse-btn:hover { opacity: .85; }
+    .um-browse-btn svg { width: 13px; height: 13px; stroke: white; stroke-width: 2.2; fill: none; }
+
+    /* Divider */
+    .um-divider { display: flex; align-items: center; gap: 12px; margin: 20px 0 16px; }
+    .um-divider-line { flex: 1; height: 1px; background: var(--border); }
+    .um-divider-label { font-size: 11.5px; color: var(--sub); font-weight: 500; letter-spacing: .02em; white-space: nowrap; }
+
+    /* Import options */
+    .um-imports-label { font-size: 11px; font-weight: 600; color: var(--sub); letter-spacing: .06em; text-transform: uppercase; margin-bottom: 10px; }
+    .um-imports { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .um-import-btn { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 12px; border-radius: 12px; border: 1px solid var(--border); background: white; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 500; color: var(--text); cursor: pointer; transition: background .12s, border-color .12s; }
+    .um-import-btn:hover { background: var(--pill); border-color: #d0d0d0; }
+    .um-import-btn svg { width: 18px; height: 18px; stroke: var(--muted); stroke-width: 1.8; fill: none; }
+    .um-import-btn span { color: var(--muted); font-size: 11px; }
+
+    /* ─── SOURCE CHIPS ─── */
+    .source-ref {
+      display: inline-flex; align-items: center; gap: 4px;
+      margin: 0 2px; padding: 1px 7px 1px 5px; border-radius: 5px;
+      background: var(--pill); border: 1px solid var(--border);
+      font-size: 11.5px; font-weight: 500; color: #555;
+      cursor: pointer; vertical-align: middle; white-space: nowrap;
+      transition: background .12s, border-color .12s; user-select: none;
+    }
+    .source-ref:hover { background: #e4e4e4; border-color: #ccc; }
+    .source-ref.active { background: #dce7ff; border-color: #93b4f8; color: #2d4db5; }
+    .src-favicon { width: 13px; height: 13px; display: flex; align-items: center; flex-shrink: 0; }
+    .src-favicon svg { width: 13px; height: 13px; display: block; }
+
+    /* ─── SOURCE POPOVER ─── */
+    .src-popover {
+      position: fixed; width: 256px; background: #fff;
+      border: 1px solid rgba(0,0,0,.1); border-radius: 12px; padding: 12px 14px;
+      box-shadow: 0 8px 32px rgba(0,0,0,.12), 0 2px 6px rgba(0,0,0,.04);
+      z-index: 900; pointer-events: none; opacity: 0;
+      transform: translateY(4px) scale(.97); transform-origin: top left;
+      transition: opacity .13s ease, transform .13s ease;
+    }
+    .src-popover.visible { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
+    .src-popover::before {
+      content: ''; position: absolute; top: -5px; left: var(--arrow-left, 18px);
+      width: 9px; height: 9px; background: white;
+      border-left: 1px solid rgba(0,0,0,.1); border-top: 1px solid rgba(0,0,0,.1);
+      transform: rotate(45deg);
+    }
+    .spop-row  { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; }
+    .spop-icon { width: 20px; height: 20px; border-radius: 4px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .spop-icon svg { width: 13px; height: 13px; display: block; }
+    .spop-name  { font-size: 11.5px; color: #999; }
+    .spop-title { font-size: 13px; font-weight: 600; color: #1a1a1a; line-height: 1.35; margin-bottom: 5px; }
+    .spop-desc  { font-size: 11.5px; color: #777; line-height: 1.5; }
+    .spop-cta   { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; font-size: 11px; font-weight: 500; color: var(--accent); background: rgba(77,82,230,.08); padding: 3px 9px; border-radius: 5px; }
+    .spop-cta svg { width: 9px; height: 9px; stroke: currentColor; stroke-width: 2; fill: none; }
+
+    /* ─── AI TOOLBAR ─── */
+    .ai-toolbar { display: flex; align-items: center; gap: 2px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .ai-tool-btn { width: 30px; height: 30px; border-radius: 7px; border: none; background: none; cursor: pointer; color: #bbb; display: flex; align-items: center; justify-content: center; transition: background .12s, color .12s; }
+    .ai-tool-btn:hover { background: var(--pill); color: #555; }
+    .ai-tool-btn svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 1.7; fill: none; }
+    .ai-tool-divider { width: 1px; height: 16px; background: var(--border); margin: 0 5px; flex-shrink: 0; }
+    .ai-sources-btn { display: flex; align-items: center; gap: 7px; padding: 4px 11px 4px 7px; border-radius: 8px; border: none; background: none; cursor: pointer; color: #555; font-family: 'Inter', sans-serif; font-size: 12.5px; font-weight: 500; transition: background .12s; }
+    .ai-sources-btn:hover { background: var(--pill); }
+    .fav-stack { display: flex; align-items: center; }
+    .fav-stack .fav-i { width: 17px; height: 17px; border-radius: 4px; border: 1.5px solid var(--bg); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; }
+    .fav-stack .fav-i + .fav-i { margin-left: -5px; }
+    .fav-stack .fav-i svg { width: 12px; height: 12px; display: block; }
+
+    /* ─── SUGGESTION & FOLLOW-UPS ─── */
+    .msg-suggestion { font-size: 13px; color: var(--muted); line-height: 1.6; padding: 10px 14px; background: var(--bg-sub); border-radius: 9px; border: 1px solid var(--border); }
+    .msg-followups { margin-top: 18px; }
+    .msg-followups-heading { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 9px; }
+    .followup-list { display: flex; flex-direction: column; gap: 5px; }
+    .followup-item { display: flex; align-items: center; gap: 10px; padding: 9px 13px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg); font-size: 13px; color: #444; cursor: pointer; transition: background .12s, border-color .12s; }
+    .followup-item:hover { background: var(--pill); border-color: #d4d4d4; }
+    .followup-arrow { width: 20px; height: 20px; border-radius: 50%; background: rgba(77,82,230,.09); display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-left: auto; }
+    .followup-arrow svg { width: 10px; height: 10px; stroke: var(--accent); stroke-width: 2.5; fill: none; }
+  </style>
+</head>
+<body>
+
+<!-- Global source popover -->
+<div class="src-popover" id="srcPopover">
+  <div class="spop-row">
+    <div class="spop-icon" id="spopIcon"></div>
+    <span class="spop-name" id="spopName"></span>
+  </div>
+  <div class="spop-title" id="spopTitle"></div>
+  <div class="spop-desc"  id="spopDesc"></div>
+  <div class="spop-cta">
+    <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+    Click to open in Sources
+  </div>
+</div>
+
+<div class="drag-overlay" id="dragOverlay">Drop files to upload</div>
+<input type="file" id="fileInput" accept=".csv,.xlsx,.txt,.pdf,.doc,.docx" multiple />
+
+<!-- ── UPLOAD MODAL ── -->
+<div class="modal-overlay" id="uploadModal" onclick="handleModalOverlayClick(event)">
+  <div class="upload-modal">
+
+    <!-- Header -->
+    <div class="um-header">
+      <div class="um-title">Understand, interpret, create data visualizations with your data</div>
+      <button class="um-close" onclick="closeUploadModal()">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div class="um-body">
+
+      <!-- Drop zone (primary action) -->
+      <div class="um-dropzone" id="modalDropzone" onclick="fileInput.click()">
+        <div class="um-dz-icon">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </div>
+        <div class="um-dz-title">Drop files here</div>
+        <div class="um-dz-sub">CSV, Excel, PDF, images, audio, and more</div>
+        <button class="um-browse-btn" onclick="event.stopPropagation(); fileInput.click()">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Browse files
+        </button>
+      </div>
+
+      <!-- Divider -->
+      <div class="um-divider">
+        <div class="um-divider-line"></div>
+        <div class="um-divider-label">or import from</div>
+        <div class="um-divider-line"></div>
+      </div>
+
+      <!-- Import options (secondary) -->
+      <div class="um-imports">
+        <button class="um-import-btn" onclick="alert('Website import coming soon')">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 010 20M12 2a15.3 15.3 0 000 20"/></svg>
+          Websites
+        </button>
+        <button class="um-import-btn" onclick="alert('Drive import coming soon')">
+          <svg viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 002 2h16a2 2 0 002-2v-6l-3.45-6.89A2 2 0 0016.76 4H7.24a2 2 0 00-1.79 1.11z"/></svg>
+          Google Drive
+        </button>
+        <button class="um-import-btn" onclick="alert('Paste coming soon')">
+          <svg viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+          Paste text
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ── SIDEBAR ── -->
+<aside class="sidebar">
+  <div class="sb-brand" onclick="showHome()" style="cursor:pointer">
+    <div class="sb-logo">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    </div>
+    <div class="sb-brand-text">
+      <div class="sb-brand-name">QueryHat</div>
+      <div class="sb-brand-sub">Enterprise</div>
+    </div>
+    <div class="sb-brand-chev"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></div>
+  </div>
+
+  <nav class="sb-nav">
+    <div class="sb-section">
+      <div class="sb-sec-head" onclick="toggleSection(this)">
+        <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        Projects
+        <span class="chev"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span>
+      </div>
+      <div class="sb-items">
+        <div class="sb-item" onclick="showProjects()">Titanic Survival Analysis</div>
+        <div class="sb-item">Maritime Disasters 1912</div>
+        <div class="sb-item">Passenger Demographics</div>
+      </div>
+    </div>
+
+    <div class="sb-section">
+      <div class="sb-sec-head" onclick="toggleSection(this)">
+        <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+        Recent Chats
+        <span class="chev"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span>
+      </div>
+      <div class="sb-items">
+        <button class="sb-item sb-new-chat" onclick="newChat()">+ New chat</button>
+        <div class="sb-item" onclick="showChat()">Survival rate by class</div>
+        <div class="sb-item">Passenger age distribution</div>
+        <div class="sb-item">Fare analysis by embarkment</div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="sb-footer">
+    <div class="sb-footer-btn">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      Need some support?
+    </div>
+  </div>
+</aside>
+
+<!-- ── MAIN ── -->
+<div class="main">
+
+  <!-- HOME VIEW -->
+  <div class="view active" id="viewHome">
+    <div class="home-wrap">
+      <div class="home-inner">
+        <h1 class="home-heading">Ask a question about data.</h1>
+
+        <div class="input-box">
+          <div class="file-previews" id="homeFilePreviews" style="display:none"></div>
+          <div class="input-area">
+            <textarea class="input-textarea" id="homeTextarea"></textarea>
+            <div class="typing-placeholder" id="typingPH"><span class="typing-cursor" id="typingCursor"></span></div>
+          </div>
+          <div class="input-footer">
+            <div class="input-actions">
+              <button class="input-btn" id="homeUploadBtn">
+                <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                Upload files
+              </button>
+              <button class="input-btn">
+                <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                Add picture
+              </button>
+            </div>
+            <button class="submit-btn" id="homeSubmitBtn">
+              <svg viewBox="0 0 24 24"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="suggestions">
+          <button class="sug-pill">Create a bar chart</button>
+          <button class="sug-pill">Find datasets</button>
+          <button class="sug-pill">Explain this data</button>
+        </div>
+
+        <!-- Example cards -->
+        <div class="home-cards">
+
+          <!-- Bar chart -->
+          <div class="home-card">
+            <div class="home-card-img">
+              <svg viewBox="0 0 280 140" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+                <rect width="280" height="140" fill="#f0ede8"/>
+                <line x1="36" y1="16" x2="36" y2="112" stroke="#ddd" stroke-width="1"/>
+                <line x1="36" y1="112" x2="268" y2="112" stroke="#ddd" stroke-width="1"/>
+                <line x1="36" y1="88" x2="268" y2="88" stroke="#e8e8e8" stroke-width=".8" stroke-dasharray="3,3"/>
+                <line x1="36" y1="64" x2="268" y2="64" stroke="#e8e8e8" stroke-width=".8" stroke-dasharray="3,3"/>
+                <line x1="36" y1="40" x2="268" y2="40" stroke="#e8e8e8" stroke-width=".8" stroke-dasharray="3,3"/>
+                <line x1="36" y1="16" x2="268" y2="16" stroke="#e8e8e8" stroke-width=".8" stroke-dasharray="3,3"/>
+                <text x="28" y="115" font-size="7" fill="#aaa" text-anchor="end" font-family="Inter,sans-serif">0</text>
+                <text x="28" y="91"  font-size="7" fill="#aaa" text-anchor="end" font-family="Inter,sans-serif">25</text>
+                <text x="28" y="67"  font-size="7" fill="#aaa" text-anchor="end" font-family="Inter,sans-serif">50</text>
+                <text x="28" y="43"  font-size="7" fill="#aaa" text-anchor="end" font-family="Inter,sans-serif">75</text>
+                <text x="28" y="19"  font-size="7" fill="#aaa" text-anchor="end" font-family="Inter,sans-serif">100</text>
+                <rect x="46"  y="52" width="22" height="60" rx="3" fill="#4d52e6"/>
+                <text x="57"  y="122" font-size="7" fill="#aaa" text-anchor="middle" font-family="Inter,sans-serif">Jan</text>
+                <rect x="80"  y="40" width="22" height="72" rx="3" fill="#6c8ef5"/>
+                <text x="91"  y="122" font-size="7" fill="#aaa" text-anchor="middle" font-family="Inter,sans-serif">Feb</text>
+                <rect x="114" y="70" width="22" height="42" rx="3" fill="#4d52e6"/>
+                <text x="125" y="122" font-size="7" fill="#aaa" text-anchor="middle" font-family="Inter,sans-serif">Mar</text>
+                <rect x="148" y="30" width="22" height="82" rx="3" fill="#38c785"/>
+                <text x="159" y="122" font-size="7" fill="#aaa" text-anchor="middle" font-family="Inter,sans-serif">Apr</text>
+                <rect x="182" y="55" width="22" height="57" rx="3" fill="#6c8ef5"/>
+                <text x="193" y="122" font-size="7" fill="#aaa" text-anchor="middle" font-family="Inter,sans-serif">May</text>
+                <rect x="216" y="44" width="22" height="68" rx="3" fill="#38c785"/>
+                <text x="227" y="122" font-size="7" fill="#aaa" text-anchor="middle" font-family="Inter,sans-serif">Jun</text>
+                <text x="57"  y="49" font-size="7" fill="#4d52e6" text-anchor="middle" font-family="Inter,sans-serif" font-weight="600">62</text>
+                <text x="91"  y="37" font-size="7" fill="#6c8ef5" text-anchor="middle" font-family="Inter,sans-serif" font-weight="600">78</text>
+                <text x="125" y="67" font-size="7" fill="#4d52e6" text-anchor="middle" font-family="Inter,sans-serif" font-weight="600">45</text>
+                <text x="159" y="27" font-size="7" fill="#38c785" text-anchor="middle" font-family="Inter,sans-serif" font-weight="600">90</text>
+                <text x="193" y="52" font-size="7" fill="#6c8ef5" text-anchor="middle" font-family="Inter,sans-serif" font-weight="600">59</text>
+                <text x="227" y="41" font-size="7" fill="#38c785" text-anchor="middle" font-family="Inter,sans-serif" font-weight="600">73</text>
+              </svg>
+            </div>
+            <div class="home-card-body">
+              <div class="home-card-title">Bar chart</div>
+              <div class="home-card-desc">Visualize and compare data across categories</div>
+            </div>
+          </div>
+
+          <!-- Clean datasets -->
+          <div class="home-card">
+            <div class="home-card-img">
+              <svg viewBox="0 0 280 140" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+                <rect width="280" height="140" fill="#f0ede8"/>
+                <rect x="20" y="12" width="240" height="116" rx="4" fill="white" stroke="#ddd" stroke-width="1"/>
+                <rect x="20" y="12" width="240" height="18" rx="4" fill="#e8f0fe"/>
+                <rect x="20" y="26" width="240" height="4" fill="#e8f0fe"/>
+                <text x="34"  y="24" font-size="7" fill="#4d52e6" font-weight="700" font-family="Inter,sans-serif">Business Unit</text>
+                <text x="106" y="24" font-size="7" fill="#4d52e6" font-weight="700" font-family="Inter,sans-serif">Year</text>
+                <text x="136" y="24" font-size="7" fill="#4d52e6" font-weight="700" font-family="Inter,sans-serif">Scenario</text>
+                <text x="182" y="24" font-size="7" fill="#4d52e6" font-weight="700" font-family="Inter,sans-serif">Jan</text>
+                <text x="208" y="24" font-size="7" fill="#4d52e6" font-weight="700" font-family="Inter,sans-serif">Feb</text>
+                <text x="234" y="24" font-size="7" fill="#4d52e6" font-weight="700" font-family="Inter,sans-serif">Mar</text>
+                <line x1="100" y1="12" x2="100" y2="128" stroke="#e8e8e8" stroke-width=".8"/>
+                <line x1="130" y1="12" x2="130" y2="128" stroke="#e8e8e8" stroke-width=".8"/>
+                <line x1="176" y1="12" x2="176" y2="128" stroke="#e8e8e8" stroke-width=".8"/>
+                <line x1="202" y1="12" x2="202" y2="128" stroke="#e8e8e8" stroke-width=".8"/>
+                <line x1="228" y1="12" x2="228" y2="128" stroke="#e8e8e8" stroke-width=".8"/>
+                <rect x="20" y="30" width="240" height="14" fill="white"/>
+                <text x="34"  y="40" font-size="6.5" fill="#333" font-family="Inter,sans-serif">Software</text>
+                <text x="106" y="40" font-size="6.5" fill="#333" font-family="Inter,sans-serif">2022</text>
+                <text x="136" y="40" font-size="6.5" fill="#333" font-family="Inter,sans-serif">Actuals</text>
+                <text x="182" y="40" font-size="6.5" fill="#38c785" font-family="Inter,sans-serif">$78.1K</text>
+                <text x="208" y="40" font-size="6.5" fill="#38c785" font-family="Inter,sans-serif">$56.0K</text>
+                <text x="234" y="40" font-size="6.5" fill="#38c785" font-family="Inter,sans-serif">$75.8K</text>
+                <rect x="20" y="44" width="240" height="14" fill="#fafafa"/>
+                <text x="34"  y="54" font-size="6.5" fill="#333" font-family="Inter,sans-serif">Software</text>
+                <text x="106" y="54" font-size="6.5" fill="#333" font-family="Inter,sans-serif">2022</text>
+                <text x="136" y="54" font-size="6.5" fill="#333" font-family="Inter,sans-serif">Actuals</text>
+                <text x="182" y="54" font-size="6.5" fill="#e05c5c" font-family="Inter,sans-serif">-$3.4K</text>
+                <text x="208" y="54" font-size="6.5" fill="#e05c5c" font-family="Inter,sans-serif">-$2.6K</text>
+                <text x="234" y="54" font-size="6.5" fill="#e05c5c" font-family="Inter,sans-serif">-$3.0K</text>
+                <rect x="20" y="58" width="240" height="14" fill="white"/>
+                <text x="34"  y="68" font-size="6.5" fill="#333" font-family="Inter,sans-serif">Advertising</text>
+                <text x="106" y="68" font-size="6.5" fill="#333" font-family="Inter,sans-serif">2022</text>
+                <text x="136" y="68" font-size="6.5" fill="#333" font-family="Inter,sans-serif">Actuals</text>
+                <text x="182" y="68" font-size="6.5" fill="#38c785" font-family="Inter,sans-serif">$15.5K</text>
+                <text x="208" y="68" font-size="6.5" fill="#38c785" font-family="Inter,sans-serif">$22.0K</text>
+                <text x="234" y="68" font-size="6.5" fill="#38c785" font-family="Inter,sans-serif">$18.3K</text>
+                <rect x="20" y="72" width="240" height="14" fill="#fafafa"/>
+                <text x="34"  y="82" font-size="6.5" fill="#333" font-family="Inter,sans-serif">Hardware</text>
+                <text x="106" y="82" font-size="6.5" fill="#333" font-family="Inter,sans-serif">2022</text>
+                <text x="136" y="82" font-size="6.5" fill="#333" font-family="Inter,sans-serif">Actuals</text>
+                <text x="182" y="82" font-size="6.5" fill="#38c785" font-family="Inter,sans-serif">$30.5K</text>
+                <text x="208" y="82" font-size="6.5" fill="#e05c5c" font-family="Inter,sans-serif">-$11.6K</text>
+                <text x="234" y="82" font-size="6.5" fill="#38c785" font-family="Inter,sans-serif">$26.5K</text>
+                <rect x="20" y="86" width="240" height="14" fill="#eef1fd"/>
+                <text x="34"  y="96" font-size="6.5" fill="#4d52e6" font-weight="600" font-family="Inter,sans-serif">Software</text>
+                <text x="106" y="96" font-size="6.5" fill="#4d52e6" font-weight="600" font-family="Inter,sans-serif">2023</text>
+                <text x="136" y="96" font-size="6.5" fill="#4d52e6" font-weight="600" font-family="Inter,sans-serif">Budget</text>
+                <text x="182" y="96" font-size="6.5" fill="#4d52e6" font-weight="600" font-family="Inter,sans-serif">$89.8K</text>
+                <text x="208" y="96" font-size="6.5" fill="#4d52e6" font-weight="600" font-family="Inter,sans-serif">$99.6K</text>
+                <text x="234" y="96" font-size="6.5" fill="#4d52e6" font-weight="600" font-family="Inter,sans-serif">$99.3K</text>
+                <rect x="20" y="100" width="240" height="14" fill="white"/>
+                <text x="34"  y="110" font-size="6.5" fill="#333" font-family="Inter,sans-serif">Hardware</text>
+                <text x="106" y="110" font-size="6.5" fill="#333" font-family="Inter,sans-serif">2023</text>
+                <text x="136" y="110" font-size="6.5" fill="#333" font-family="Inter,sans-serif">Budget</text>
+                <text x="182" y="110" font-size="6.5" fill="#e05c5c" font-family="Inter,sans-serif">-$4.0K</text>
+                <text x="208" y="110" font-size="6.5" fill="#e05c5c" font-family="Inter,sans-serif">-$4.7K</text>
+                <text x="234" y="110" font-size="6.5" fill="#e05c5c" font-family="Inter,sans-serif">-$5.2K</text>
+                <rect x="20" y="114" width="240" height="14" fill="#fafafa"/>
+                <text x="34"  y="124" font-size="6.5" fill="#aaa" font-family="Inter,sans-serif">Advertising</text>
+                <text x="106" y="124" font-size="6.5" fill="#aaa" font-family="Inter,sans-serif">2023</text>
+                <text x="136" y="124" font-size="6.5" fill="#aaa" font-family="Inter,sans-serif">Budget</text>
+                <text x="182" y="124" font-size="6.5" fill="#aaa" font-family="Inter,sans-serif">$11.1K</text>
+                <text x="208" y="124" font-size="6.5" fill="#aaa" font-family="Inter,sans-serif">$9.8K</text>
+                <text x="234" y="124" font-size="6.5" fill="#aaa" font-family="Inter,sans-serif">$8.4K</text>
+                <line x1="20" y1="44"  x2="260" y2="44"  stroke="#ebebeb" stroke-width=".6"/>
+                <line x1="20" y1="58"  x2="260" y2="58"  stroke="#ebebeb" stroke-width=".6"/>
+                <line x1="20" y1="72"  x2="260" y2="72"  stroke="#ebebeb" stroke-width=".6"/>
+                <line x1="20" y1="86"  x2="260" y2="86"  stroke="#ebebeb" stroke-width=".6"/>
+                <line x1="20" y1="100" x2="260" y2="100" stroke="#ebebeb" stroke-width=".6"/>
+                <line x1="20" y1="114" x2="260" y2="114" stroke="#ebebeb" stroke-width=".6"/>
+              </svg>
+            </div>
+            <div class="home-card-body">
+              <div class="home-card-title">Clean datasets</div>
+              <div class="home-card-desc">Find and fix missing values, outliers, and formatting</div>
+            </div>
+          </div>
+
+          <!-- Explain data -->
+          <div class="home-card">
+            <div class="home-card-img">
+              <svg viewBox="0 0 280 140" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+                <rect width="280" height="140" fill="#f0ede8"/>
+                <rect x="27" y="15" width="196" height="115" rx="4" fill="#e0ddd8"/>
+                <rect x="24" y="12" width="196" height="115" rx="4" fill="white" stroke="#e0e0e0" stroke-width=".8"/>
+                <rect x="24" y="12" width="196" height="22" rx="4" fill="#4d52e6"/>
+                <rect x="24" y="26" width="196" height="8" fill="#4d52e6"/>
+                <text x="36" y="27" font-size="8" fill="white" font-weight="700" font-family="Inter,sans-serif">Data Analysis Report — Q2 2024</text>
+                <text x="36" y="50" font-size="7" fill="#4d52e6" font-weight="700" font-family="Inter,sans-serif">SUMMARY</text>
+                <rect x="36" y="55" width="120" height="4" rx="2" fill="#e0e0e0"/>
+                <rect x="36" y="63" width="155" height="4" rx="2" fill="#e0e0e0"/>
+                <rect x="36" y="71" width="95"  height="4" rx="2" fill="#e0e0e0"/>
+                <rect x="36" y="82" width="80" height="38" rx="3" fill="#f5f4f1" stroke="#e8e8e8" stroke-width=".8"/>
+                <polyline points="44,112 52,104 60,108 68,96 76,100 84,88 92,92 100,84 108,90" fill="none" stroke="#4d52e6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <polyline points="44,112 52,104 60,108 68,96 76,100 84,88 92,92 100,84 108,90" fill="none" stroke="#4d52e6" stroke-width="5" opacity=".08" stroke-linecap="round" stroke-linejoin="round"/>
+                <rect x="124" y="82"  width="38" height="17" rx="3" fill="#eef1fd"/>
+                <text x="143" y="91"  font-size="6" fill="#4d52e6" font-weight="700" text-anchor="middle" font-family="Inter,sans-serif">+12.4%</text>
+                <text x="143" y="97"  font-size="5.5" fill="#888" text-anchor="middle" font-family="Inter,sans-serif">Growth</text>
+                <rect x="168" y="82"  width="38" height="17" rx="3" fill="#e8faf2"/>
+                <text x="187" y="91"  font-size="6" fill="#38c785" font-weight="700" text-anchor="middle" font-family="Inter,sans-serif">94.2%</text>
+                <text x="187" y="97"  font-size="5.5" fill="#888" text-anchor="middle" font-family="Inter,sans-serif">Accuracy</text>
+                <rect x="124" y="103" width="38" height="17" rx="3" fill="#fff4f4"/>
+                <text x="143" y="112" font-size="6" fill="#e05c5c" font-weight="700" text-anchor="middle" font-family="Inter,sans-serif">-3.1%</text>
+                <text x="143" y="118" font-size="5.5" fill="#888" text-anchor="middle" font-family="Inter,sans-serif">Churn</text>
+                <rect x="168" y="103" width="38" height="17" rx="3" fill="#fff9e8"/>
+                <text x="187" y="112" font-size="6" fill="#d4a017" font-weight="700" text-anchor="middle" font-family="Inter,sans-serif">1,284</text>
+                <text x="187" y="118" font-size="5.5" fill="#888" text-anchor="middle" font-family="Inter,sans-serif">Records</text>
+                <rect x="36" y="124" width="80" height="3" rx="1.5" fill="#ebebeb"/>
+              </svg>
+            </div>
+            <div class="home-card-body">
+              <div class="home-card-title">Explain data</div>
+              <div class="home-card-desc">Get plain-language insights and pattern summaries</div>
+            </div>
+          </div>
+
+        </div><!-- /home-cards -->
+      </div>
+    </div>
+  </div>
+
+  <!-- CHAT VIEW -->
+  <div class="view" id="viewChat">
+    <div class="chat-title">
+      <span>Chat 1</span>
+      <div class="chat-title-actions">
+        <button class="chat-title-btn" id="openGraphsBtn">Open created graphs</button>
+      </div>
+    </div>
+    <div class="chat-messages" id="chatMessages"></div>
+    <div class="chart-fullscreen" id="chartFullscreen">
+      <div class="chart-fullscreen-content" id="chartFullscreenContent"></div>
+    </div>
+    <div class="composer-wrap">
+      <div class="clarify-overlay hidden" id="clarifyOverlay">
+        <div class="clarify" id="clarifyBox">
+          <div class="clarify-header">
+            <div class="clarify-title" id="clarifyTitle">What would you like to do?</div>
+            <div class="clarify-step" id="clarifyStep">Select all that apply</div>
+          </div>
+          <div class="clarify-list" id="clarifyList"></div>
+          <input class="clarify-input" id="clarifyInput" placeholder="Type a custom request (optional)" />
+          <div class="clarify-footer">
+            <div class="clarify-count" id="clarifyCount">0 selected</div>
+            <div class="clarify-actions">
+              <button class="clarify-btn" id="clarifySkip">Skip</button>
+              <button class="clarify-btn primary" id="clarifySubmit">Submit</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="composer">
+        <div class="composer-files" id="composerFiles" style="display:none"></div>
+        <textarea class="composer-textarea" id="composerTA" placeholder="Ask a follow-up question…" rows="1"></textarea>
+        <div class="composer-footer">
+          <div class="composer-actions">
+            <button class="composer-btn" id="chatUploadBtn">
+              <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Upload files
+            </button>
+            <button class="composer-btn">
+              <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              Add picture
+            </button>
+          </div>
+          <button class="composer-send" id="composerSend">
+            <svg viewBox="0 0 24 24"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROJECTS VIEW -->
+  <div class="view" id="viewProjects">
+    <div class="proj-wrap">
+      <div class="proj-main-title">Project Spaces</div>
+
+      <div class="proj-section">
+        <div class="proj-sec-hdr">
+          <div class="proj-sec-title">Projects</div>
+          <button class="proj-sec-btn filled">+ Add Project</button>
+        </div>
+        <div class="proj-cards">
+          <div class="proj-card">
+            <div class="proj-card-img">
+              <svg viewBox="0 0 200 108" xmlns="http://www.w3.org/2000/svg">
+                <rect width="200" height="108" fill="#f0ede8"/>
+                <rect x="14" y="16" width="172" height="76" rx="4" fill="white" stroke="#ddd" stroke-width=".8"/>
+                <rect x="14" y="16" width="172" height="14" rx="4" fill="#e8f0fe"/>
+                <rect x="14" y="26" width="172" height="4" fill="#e8f0fe"/>
+                <text x="24" y="26" font-size="5.5" fill="#4d52e6" font-weight="700" font-family="Inter,sans-serif">Survived</text>
+                <text x="72" y="26" font-size="5.5" fill="#4d52e6" font-weight="700" font-family="Inter,sans-serif">Pclass</text>
+                <text x="100" y="26" font-size="5.5" fill="#4d52e6" font-weight="700" font-family="Inter,sans-serif">Sex</text>
+                <text x="128" y="26" font-size="5.5" fill="#4d52e6" font-weight="700" font-family="Inter,sans-serif">Age</text>
+                <text x="156" y="26" font-size="5.5" fill="#4d52e6" font-weight="700" font-family="Inter,sans-serif">Fare</text>
+                <line x1="66" y1="16" x2="66" y2="92" stroke="#e8e8e8" stroke-width=".6"/>
+                <line x1="94" y1="16" x2="94" y2="92" stroke="#e8e8e8" stroke-width=".6"/>
+                <line x1="122" y1="16" x2="122" y2="92" stroke="#e8e8e8" stroke-width=".6"/>
+                <line x1="150" y1="16" x2="150" y2="92" stroke="#e8e8e8" stroke-width=".6"/>
+                <rect x="14" y="30" width="172" height="10" fill="white"/>
+                <text x="24" y="38" font-size="5" fill="#333" font-family="Inter,sans-serif">0</text>
+                <text x="72" y="38" font-size="5" fill="#333" font-family="Inter,sans-serif">3</text>
+                <text x="100" y="38" font-size="5" fill="#333" font-family="Inter,sans-serif">male</text>
+                <text x="128" y="38" font-size="5" fill="#333" font-family="Inter,sans-serif">22</text>
+                <text x="156" y="38" font-size="5" fill="#333" font-family="Inter,sans-serif">7.25</text>
+                <rect x="14" y="40" width="172" height="10" fill="#fafafa"/>
+                <text x="24" y="48" font-size="5" fill="#38c785" font-weight="600" font-family="Inter,sans-serif">1</text>
+                <text x="72" y="48" font-size="5" fill="#333" font-family="Inter,sans-serif">1</text>
+                <text x="100" y="48" font-size="5" fill="#333" font-family="Inter,sans-serif">female</text>
+                <text x="128" y="48" font-size="5" fill="#333" font-family="Inter,sans-serif">38</text>
+                <text x="156" y="48" font-size="5" fill="#333" font-family="Inter,sans-serif">71.28</text>
+                <rect x="14" y="50" width="172" height="10" fill="white"/>
+                <text x="24" y="58" font-size="5" fill="#38c785" font-weight="600" font-family="Inter,sans-serif">1</text>
+                <text x="72" y="58" font-size="5" fill="#333" font-family="Inter,sans-serif">3</text>
+                <text x="100" y="58" font-size="5" fill="#333" font-family="Inter,sans-serif">female</text>
+                <text x="128" y="58" font-size="5" fill="#333" font-family="Inter,sans-serif">26</text>
+                <text x="156" y="58" font-size="5" fill="#333" font-family="Inter,sans-serif">7.92</text>
+                <rect x="14" y="60" width="172" height="10" fill="#eef1fd"/>
+                <text x="24" y="68" font-size="5" fill="#4d52e6" font-weight="600" font-family="Inter,sans-serif">1</text>
+                <text x="72" y="68" font-size="5" fill="#4d52e6" font-weight="600" font-family="Inter,sans-serif">1</text>
+                <text x="100" y="68" font-size="5" fill="#4d52e6" font-weight="600" font-family="Inter,sans-serif">female</text>
+                <text x="128" y="68" font-size="5" fill="#4d52e6" font-weight="600" font-family="Inter,sans-serif">35</text>
+                <text x="156" y="68" font-size="5" fill="#4d52e6" font-weight="600" font-family="Inter,sans-serif">53.10</text>
+                <line x1="14" y1="40" x2="186" y2="40" stroke="#ebebeb" stroke-width=".5"/>
+                <line x1="14" y1="50" x2="186" y2="50" stroke="#ebebeb" stroke-width=".5"/>
+                <line x1="14" y1="60" x2="186" y2="60" stroke="#ebebeb" stroke-width=".5"/>
+              </svg>
+            </div>
+            <div class="proj-card-name">Titanic Survival Analysis</div>
+          </div>
+          <div class="proj-card">
+            <div class="proj-card-img">
+              <svg viewBox="0 0 200 108" xmlns="http://www.w3.org/2000/svg">
+                <rect width="200" height="108" fill="#f0ede8"/>
+                <line x1="24" y1="14" x2="24" y2="86" stroke="#ddd" stroke-width="1"/>
+                <line x1="24" y1="86" x2="185" y2="86" stroke="#ddd" stroke-width="1"/>
+                <line x1="24" y1="66" x2="185" y2="66" stroke="#e8e8e8" stroke-width=".7" stroke-dasharray="3,3"/>
+                <line x1="24" y1="46" x2="185" y2="46" stroke="#e8e8e8" stroke-width=".7" stroke-dasharray="3,3"/>
+                <line x1="24" y1="26" x2="185" y2="26" stroke="#e8e8e8" stroke-width=".7" stroke-dasharray="3,3"/>
+                <rect x="34" y="44" width="20" height="42" rx="3" fill="#4d52e6"/>
+                <rect x="62" y="56" width="20" height="30" rx="3" fill="#6c8ef5"/>
+                <rect x="90" y="34" width="20" height="52" rx="3" fill="#38c785"/>
+                <rect x="118" y="50" width="20" height="36" rx="3" fill="#4d52e6"/>
+                <rect x="146" y="40" width="20" height="46" rx="3" fill="#38c785"/>
+                <text x="44" y="95" font-size="6" fill="#aaa" text-anchor="middle" font-family="Inter,sans-serif">1st</text>
+                <text x="72" y="95" font-size="6" fill="#aaa" text-anchor="middle" font-family="Inter,sans-serif">2nd</text>
+                <text x="100" y="95" font-size="6" fill="#aaa" text-anchor="middle" font-family="Inter,sans-serif">3rd</text>
+                <text x="128" y="95" font-size="6" fill="#aaa" text-anchor="middle" font-family="Inter,sans-serif">Crew</text>
+                <text x="156" y="95" font-size="6" fill="#aaa" text-anchor="middle" font-family="Inter,sans-serif">Total</text>
+              </svg>
+            </div>
+            <div class="proj-card-name">Maritime Disasters 1912</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="proj-section">
+        <div class="proj-sec-hdr">
+          <div class="proj-sec-title">All Private Data Sources</div>
+          <button class="proj-sec-btn outline">
+            <svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:currentColor;stroke-width:2;fill:none"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Import Dataset
+          </button>
+        </div>
+        <div class="data-cards">
+          <div class="data-card">
+            <div class="data-card-img">
+              <svg viewBox="0 0 240 76" xmlns="http://www.w3.org/2000/svg"><rect width="240" height="76" fill="#f0ede8"/><rect x="8" y="6" width="224" height="64" rx="3" fill="white" stroke="#ddd" stroke-width=".8"/><rect x="8" y="6" width="224" height="12" rx="3" fill="#e8f0fe"/><rect x="8" y="14" width="224" height="4" fill="#e8f0fe"/><text x="16" y="14" font-size="5" fill="#4d52e6" font-weight="700" font-family="Inter,sans-serif">PassengerId  Survived  Pclass  Name  Sex  Age  SibSp  Parch  Ticket  Fare</text><rect x="8" y="18" width="224" height="8" fill="white"/><text x="16" y="24" font-size="4.5" fill="#333" font-family="Inter,sans-serif">1  0  3  Braund, Mr. Owen  male  22  1  0  A/5 21171  7.2500</text><rect x="8" y="26" width="224" height="8" fill="#fafafa"/><text x="16" y="32" font-size="4.5" fill="#333" font-family="Inter,sans-serif">2  1  1  Cumings, Mrs. John  female  38  1  0  PC 17599  71.2833</text><rect x="8" y="34" width="224" height="8" fill="white"/><text x="16" y="40" font-size="4.5" fill="#333" font-family="Inter,sans-serif">3  1  3  Heikkinen, Miss. Laina  female  26  0  0  STON/O2  7.9250</text><rect x="8" y="42" width="224" height="8" fill="#fafafa"/><text x="16" y="48" font-size="4.5" fill="#333" font-family="Inter,sans-serif">4  1  1  Futrelle, Mrs. Jacques  female  35  1  0  113803  53.1000</text><rect x="8" y="50" width="224" height="8" fill="white"/><text x="16" y="56" font-size="4.5" fill="#333" font-family="Inter,sans-serif">5  0  3  Allen, Mr. William  male  35  0  0  373450  8.0500</text></svg>
+            </div>
+            <div class="data-card-foot">
+              <div class="data-card-name">titanic.csv</div>
+              <div class="data-card-more"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></div>
+            </div>
+          </div>
+          <div class="data-card">
+            <div class="data-card-img">
+              <svg viewBox="0 0 240 76" xmlns="http://www.w3.org/2000/svg"><rect width="240" height="76" fill="#f0ede8"/><rect x="8" y="6" width="224" height="64" rx="3" fill="white" stroke="#ddd" stroke-width=".8"/><rect x="8" y="6" width="224" height="12" rx="3" fill="#e8f5e8"/><rect x="8" y="14" width="224" height="4" fill="#e8f5e8"/><text x="16" y="14" font-size="5" fill="#16a34a" font-weight="700" font-family="Inter,sans-serif">Ship  Year  Passengers  Survived  Lost  Survival%</text><rect x="8" y="18" width="224" height="8" fill="white"/><text x="16" y="24" font-size="4.5" fill="#333" font-family="Inter,sans-serif">RMS Titanic  1912  2224  710  1514  31.9%</text><rect x="8" y="26" width="224" height="8" fill="#fafafa"/><text x="16" y="32" font-size="4.5" fill="#333" font-family="Inter,sans-serif">SS Eastland  1915  2752  848  844  50.1%</text><rect x="8" y="34" width="224" height="8" fill="white"/><text x="16" y="40" font-size="4.5" fill="#333" font-family="Inter,sans-serif">RMS Lusitania  1915  1959  764  1195  39.0%</text><rect x="8" y="42" width="224" height="8" fill="#fafafa"/><text x="16" y="48" font-size="4.5" fill="#333" font-family="Inter,sans-serif">SS Sultana  1865  2427  783  1800  32.3%</text></svg>
+            </div>
+            <div class="data-card-foot">
+              <div class="data-card-name">maritime_disasters.xlsx</div>
+              <div class="data-card-more"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="proj-section">
+        <div class="proj-sec-hdr">
+          <div class="proj-sec-title">Saved Artifacts</div>
+        </div>
+        <div class="data-cards">
+          <div class="data-card">
+            <div class="data-card-img">
+              <svg viewBox="0 0 240 76" xmlns="http://www.w3.org/2000/svg">
+                <rect width="240" height="76" fill="#f0ede8"/>
+                <line x1="20" y1="10" x2="20" y2="62" stroke="#ddd" stroke-width="1"/>
+                <line x1="20" y1="62" x2="228" y2="62" stroke="#ddd" stroke-width="1"/>
+                <rect x="30" y="32" width="30" height="30" rx="2" fill="#4d52e6"/>
+                <rect x="36" y="44" width="30" height="18" rx="2" fill="#38c785"/>
+                <rect x="78" y="26" width="30" height="36" rx="2" fill="#4d52e6"/>
+                <rect x="84" y="38" width="30" height="24" rx="2" fill="#38c785"/>
+                <rect x="126" y="14" width="30" height="48" rx="2" fill="#4d52e6"/>
+                <rect x="132" y="32" width="30" height="30" rx="2" fill="#38c785"/>
+                <text x="45" y="70" font-size="5.5" fill="#aaa" text-anchor="middle" font-family="Inter,sans-serif">1st</text>
+                <text x="93" y="70" font-size="5.5" fill="#aaa" text-anchor="middle" font-family="Inter,sans-serif">2nd</text>
+                <text x="141" y="70" font-size="5.5" fill="#aaa" text-anchor="middle" font-family="Inter,sans-serif">3rd</text>
+              </svg>
+            </div>
+            <div class="data-card-foot">
+              <div class="data-card-name">survival_by_class.png</div>
+              <div class="data-card-more"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></div>
+            </div>
+          </div>
+          <div class="data-card">
+            <div class="data-card-img">
+              <svg viewBox="0 0 240 76" xmlns="http://www.w3.org/2000/svg"><rect width="240" height="76" fill="#f0ede8"/><rect x="8" y="6" width="224" height="64" rx="3" fill="white" stroke="#ddd" stroke-width=".8"/><rect x="8" y="6" width="224" height="12" rx="3" fill="#e8f0fe"/><text x="16" y="14" font-size="5" fill="#4d52e6" font-weight="700" font-family="Inter,sans-serif">Age_Group  Survived  Total  Rate</text><rect x="8" y="18" width="224" height="8" fill="white"/><text x="16" y="24" font-size="4.5" fill="#333" font-family="Inter,sans-serif">0–10  52  64  81.3%</text><rect x="8" y="26" width="224" height="8" fill="#fafafa"/><text x="16" y="32" font-size="4.5" fill="#333" font-family="Inter,sans-serif">11–20  39  70  55.7%</text><rect x="8" y="34" width="224" height="8" fill="white"/><text x="16" y="40" font-size="4.5" fill="#333" font-family="Inter,sans-serif">21–30  101  228  44.3%</text><rect x="8" y="42" width="224" height="8" fill="#fafafa"/><text x="16" y="48" font-size="4.5" fill="#333" font-family="Inter,sans-serif">31–40  89  165  53.9%</text></svg>
+            </div>
+            <div class="data-card-foot">
+              <div class="data-card-name">age_survival_rates.csv</div>
+              <div class="data-card-more"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- ── SIDE PANEL ── -->
+<aside class="side-panel" id="sidePanel"></aside>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+  // ── State ──
+  let uploadedFiles = [];
+  let chartInstance = null;
+  let dragCnt = 0;
+  let createdGraphs = [];
+
+  // ── Elements ──
+  const viewHome     = document.getElementById('viewHome');
+  const viewChat     = document.getElementById('viewChat');
+  const viewProjects = document.getElementById('viewProjects');
+  const chatMessages = document.getElementById('chatMessages');
+  const homeTextarea = document.getElementById('homeTextarea');
+  const composerTA   = document.getElementById('composerTA');
+  const sidePanel    = document.getElementById('sidePanel');
+  const homeFilePrev = document.getElementById('homeFilePreviews');
+  const composerFiles= document.getElementById('composerFiles');
+  const fileInput    = document.getElementById('fileInput');
+  const dragOverlay  = document.getElementById('dragOverlay');
+  const clarifyOverlay = document.getElementById('clarifyOverlay');
+  const clarifyBox   = document.getElementById('clarifyBox');
+  const clarifyTitle = document.getElementById('clarifyTitle');
+  const clarifyStep  = document.getElementById('clarifyStep');
+  const clarifyList  = document.getElementById('clarifyList');
+  const clarifyInput = document.getElementById('clarifyInput');
+  const clarifyCount = document.getElementById('clarifyCount');
+  const clarifySkip  = document.getElementById('clarifySkip');
+  const clarifySubmit= document.getElementById('clarifySubmit');
+
+  let clarifyMode = null;
+  let clarifySelection = new Set();
+
+  // ── View switching ──
+  function showHome()     { switchView('viewHome'); }
+  function showChat()     { switchView('viewChat'); }
+  function showProjects() { switchView('viewProjects'); closePanel(); }
+
+  function switchView(id) {
+    [viewHome, viewChat, viewProjects].forEach(v => v.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  function newChat() {
+    switchView('viewChat');
+    chatMessages.innerHTML = '';
+    composerTA.value = '';
+    composerTA.style.height = 'auto';
+    closePanel();
+  }
+
+  // ── Typing animation (matching queryhat-home.html) ──
+  const TYPED_TEXT = 'What are the key takeaways of this data?';
+  const ph     = document.getElementById('typingPH');
+  const cursor = document.getElementById('typingCursor');
+  let charIdx  = 0;
+  let typTimer = null;
+
+  function typeChar() {
+    if (charIdx < TYPED_TEXT.length) {
+      ph.textContent = TYPED_TEXT.slice(0, ++charIdx);
+      ph.appendChild(cursor);
+      typTimer = setTimeout(typeChar, 42 + Math.random() * 28);
+    }
+  }
+  function showPH() {
+    clearTimeout(typTimer);
+    charIdx = 0;
+    ph.textContent = '';
+    ph.style.display = '';
+    ph.appendChild(cursor);
+    typTimer = setTimeout(typeChar, 600);
+  }
+  function hidePH() { ph.style.display = 'none'; }
+
+  homeTextarea.addEventListener('focus',  hidePH);
+  homeTextarea.addEventListener('blur',   () => { if (!homeTextarea.value) showPH(); });
+  homeTextarea.addEventListener('input',  () => {
+    if (homeTextarea.value) hidePH(); else showPH();
+  });
+  showPH();
+
+  // ── Composer auto-resize ──
+  composerTA.addEventListener('input', () => {
+    composerTA.style.height = 'auto';
+    composerTA.style.height = Math.min(composerTA.scrollHeight, 140) + 'px';
+  });
+
+  // ── File handling ──
+  async function handleFiles(files) {
+    uploadedFiles = Array.from(files);
+    await renderFilePreviews();
+  }
+
+  // Read a file as text (Promise)
+  function readAsText(file) {
+    return new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload  = e => res(e.target.result);
+      r.onerror = rej;
+      r.readAsText(file);
+    });
+  }
+
+  // Simple CSV row splitter (handles quoted commas)
+  function parseCSVRow(line) {
+    const cells = [];
+    let cur = '', inQ = false;
+    for (const ch of line) {
+      if (ch === '"')       { inQ = !inQ; }
+      else if (ch === ',' && !inQ) { cells.push(cur.trim()); cur = ''; }
+      else                   { cur += ch; }
+    }
+    cells.push(cur.trim());
+    return cells;
+  }
+
+  // Escape XML special chars for SVG text
+  function xe(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  // Truncate cell text to fit column
+  function trunc(s, max) { return s.length > max ? s.slice(0, max) + '…' : s; }
+
+  // Build a mini-table SVG from parsed rows
+  function buildTableSVG(rows) {
+    const W = 90, H = 64;
+    const maxCols = Math.min(Math.max(...rows.map(r => r.length)), 4);
+    const maxRows = Math.min(rows.length, 6);
+    const colW    = W / maxCols;
+    const rowH    = H / maxRows;
+    const charMax = Math.floor(colW / 3.8); // chars that fit at ~3.8px/char
+
+    let s = `<svg class="preview" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+    s += `<rect width="${W}" height="${H}" fill="#f7f6f3"/>`;
+
+    for (let ri = 0; ri < maxRows; ri++) {
+      const row  = rows[ri] || [];
+      const y    = ri * rowH;
+      const isHd = ri === 0;
+      const fill = isHd ? '#e8f0fe' : ri % 2 === 0 ? '#ffffff' : '#fafafa';
+      s += `<rect x="0" y="${y.toFixed(1)}" width="${W}" height="${rowH.toFixed(1)}" fill="${fill}"/>`;
+      if (ri > 0) s += `<line x1="0" y1="${y.toFixed(1)}" x2="${W}" y2="${y.toFixed(1)}" stroke="#ebebeb" stroke-width="0.5"/>`;
+
+      for (let ci = 0; ci < maxCols; ci++) {
+        const cell  = row[ci] || '';
+        const tx    = ci * colW + 2;
+        const ty    = y + rowH * 0.68;
+        const color = isHd ? '#4d52e6' : '#333';
+        const fw    = isHd ? '700' : '400';
+        s += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" font-size="4" fill="${color}" font-weight="${fw}" font-family="Inter,sans-serif">${xe(trunc(cell, charMax))}</text>`;
+      }
+
+      // Column dividers
+      for (let ci = 1; ci < maxCols; ci++) {
+        const lx = ci * colW;
+        s += `<line x1="${lx.toFixed(1)}" y1="0" x2="${lx.toFixed(1)}" y2="${H}" stroke="#e8e8e8" stroke-width="0.6"/>`;
+      }
+    }
+
+    // Header bottom border
+    s += `<line x1="0" y1="${rowH.toFixed(1)}" x2="${W}" y2="${rowH.toFixed(1)}" stroke="#c5d0f8" stroke-width="0.8"/>`;
+    s += `</svg>`;
+    return s;
+  }
+
+  // Build a file preview card HTML (async for CSV)
+  async function filePreviewHTML(f) {
+    const ext  = f.name.split('.').pop().toUpperCase();
+    const name = f.name;
+    let imgContent;
+
+    if (ext === 'CSV') {
+      try {
+        const text = await readAsText(f);
+        const lines = text.split('\n').slice(0, 7).filter(l => l.trim());
+        const rows  = lines.map(parseCSVRow);
+        imgContent  = buildTableSVG(rows);
+      } catch {
+        imgContent = `<svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="9" x2="9" y2="21"/></svg>`;
+      }
+    } else if (ext === 'XLSX' || ext === 'XLS') {
+      imgContent = `<svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="9" x2="9" y2="21"/></svg>`;
+    } else {
+      imgContent = `<svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`;
+    }
+
+    return `<div class="file-prev"><div class="file-prev-img">${imgContent}</div><div class="file-prev-name">${xe(name)}</div></div>`;
+  }
+
+  async function renderFilePreviews() {
+    if (!uploadedFiles.length) {
+      homeFilePrev.style.display  = 'none';
+      composerFiles.style.display = 'none';
+      homeFilePrev.innerHTML  = '';
+      composerFiles.innerHTML = '';
+      return;
+    }
+    const htmlParts = await Promise.all(uploadedFiles.map(filePreviewHTML));
+    const html = htmlParts.join('');
+    homeFilePrev.innerHTML  = html;
+    composerFiles.innerHTML = html;
+    homeFilePrev.style.display  = 'flex';
+    composerFiles.style.display = 'flex';
+  }
+
+  // ── Upload modal ──
+  const uploadModal  = document.getElementById('uploadModal');
+  const modalDropzone = document.getElementById('modalDropzone');
+
+  function openUploadModal()  { uploadModal.classList.add('open'); document.body.style.overflow = 'hidden'; }
+  function closeUploadModal() { uploadModal.classList.remove('open'); document.body.style.overflow = ''; }
+  function handleModalOverlayClick(e) { if (e.target === uploadModal) closeUploadModal(); }
+
+  // Drag & drop inside modal dropzone
+  modalDropzone.addEventListener('dragover', e => { e.preventDefault(); modalDropzone.classList.add('dragover'); });
+  modalDropzone.addEventListener('dragleave', () => modalDropzone.classList.remove('dragover'));
+  modalDropzone.addEventListener('drop', e => {
+    e.preventDefault(); modalDropzone.classList.remove('dragover');
+    if (e.dataTransfer.files.length) { handleFiles(e.dataTransfer.files); closeUploadModal(); }
+  });
+
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files.length) { handleFiles(fileInput.files); closeUploadModal(); }
+    fileInput.value = '';
+  });
+
+  document.getElementById('homeUploadBtn').addEventListener('click', openUploadModal);
+  document.getElementById('chatUploadBtn').addEventListener('click', openUploadModal);
+
+  // Suggestion pills → populate textarea
+  document.querySelectorAll('.sug-pill').forEach(btn => {
+    btn.addEventListener('click', () => { homeTextarea.value = btn.textContent.trim(); hidePH(); homeTextarea.focus(); });
+  });
+
+  // Example cards → populate textarea + focus
+  const cardPrompts = ['Create a bar chart', 'Clean my dataset', 'Explain this data'];
+  document.querySelectorAll('.home-card').forEach((card, i) => {
+    card.addEventListener('click', () => { homeTextarea.value = cardPrompts[i]; hidePH(); homeTextarea.focus(); });
+  });
+
+  // ── Home submit ──
+  document.getElementById('homeSubmitBtn').addEventListener('click', submitHome);
+  homeTextarea.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitHome(); } });
+
+  function submitHome() {
+    const text = homeTextarea.value.trim();
+    if (!text) return;
+    homeTextarea.value = '';
+    showPH();
+    switchView('viewChat');
+    addUserMsg(text);
+    handleClarificationOrRun(text);
+  }
+
+  // ── Chat submit ──
+  document.getElementById('composerSend').addEventListener('click', submitChat);
+  composerTA.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitChat(); } });
+  document.getElementById('openGraphsBtn').addEventListener('click', openGraphsList);
+
+  function submitChat() {
+    const text = composerTA.value.trim();
+    if (!text) return;
+    composerTA.value = '';
+    composerTA.style.height = 'auto';
+    addUserMsg(text);
+    handleClarificationOrRun(text);
+  }
+
+  // ── Message helpers ──
+  function addUserMsg(text) {
+    const el = document.createElement('div');
+    el.className = 'msg-user';
+    el.innerHTML = `<div class="msg-user-bubble">${esc(text)}</div>`;
+    chatMessages.appendChild(el);
+    scrollChat();
+  }
+
+  function addAIContainer() {
+    const el = document.createElement('div');
+    el.className = 'msg-ai';
+    chatMessages.appendChild(el);
+    scrollChat();
+    return el;
+  }
+
+  function scrollChat() { chatMessages.scrollTo({ top: chatMessages.scrollHeight, behavior: 'smooth' }); }
+
+  function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  function initSourceChips(scope) {
+    scope.querySelectorAll('.source-ref').forEach(chip => {
+      chip.addEventListener('click', e => {
+        e.stopPropagation();
+        document.querySelectorAll('.source-ref.active').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        openSourcesWithHighlight(chip.dataset.srcId || '');
+      });
+    });
+  }
+
+  function attachFollowupHandlers(scope) {
+    scope.querySelectorAll('.followup-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const textNode = item.firstChild && item.firstChild.nodeType === Node.TEXT_NODE ? item.firstChild : null;
+        const text = (textNode ? textNode.textContent : item.textContent).trim();
+        composerTA.value = text;
+        composerTA.style.height = 'auto';
+        composerTA.style.height = Math.min(composerTA.scrollHeight, 140) + 'px';
+        composerTA.focus();
+      });
+    });
+  }
+
+  function bindSourcePanelInteractions() {
+    sidePanel.querySelectorAll('[data-src-id]').forEach(card => {
+      const header = card.querySelector('.src-card-head');
+      if (!header) return;
+      header.addEventListener('click', () => {
+        card.classList.toggle('open');
+      });
+    });
+  }
+
+  function openSourcesWithHighlight(srcId) {
+    openSources();
+    if (!srcId) return;
+    const card = sidePanel.querySelector(`[data-src-id="${srcId}"]`);
+    if (card) {
+      sidePanel.querySelectorAll('.src-card.highlighted').forEach(c => c.classList.remove('highlighted'));
+      card.classList.add('highlighted');
+      card.classList.add('open');
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
+
+  // ── AI routing ──
+  function runAI(text) {
+    const t = text.toLowerCase();
+    if (/\banalyz/i.test(t) || /explain|summary|summarize|breakdown/i.test(t)) {
+      runAnalyze();
+    } else if (/\b(graph|chart|visuali[sz]e|plot|bar|show me)/i.test(t)) {
+      runChart();
+    } else {
+      runFallback();
+    }
+  }
+
+  function handleClarificationOrRun(text) {
+    const t = text.toLowerCase();
+    if (/\banalyz/i.test(t)) {
+      openClarify('analyze');
+      return;
+    }
+    if (/\b(graph|chart|visuali[sz]e|plot)\b/i.test(t)) {
+      openClarify('graph');
+      return;
+    }
+    runAI(text);
+  }
+
+  function openClarify(mode) {
+    clarifyMode = mode;
+    clarifySelection = new Set();
+    const items = mode === 'analyze'
+      ? [
+          'Analyze survival by gender',
+          'Analyze number of survival by class',
+          'Analyze age vs survival'
+        ]
+      : [
+          'Create bar chart',
+          'Create histogram',
+          'Create scatterplot',
+          'Create all'
+        ];
+
+    clarifyTitle.textContent = mode === 'analyze'
+      ? 'Which analysis should I run?'
+      : 'Which chart should I create?';
+    clarifyStep.textContent = 'Select all that apply';
+    clarifyList.innerHTML = items.map((label, i) => `
+      <div class="clarify-item" data-value="${label}">
+        <span class="clarify-check">${i === -1 ? '' : '<svg viewBox="0 0 24 24"><polyline points="5 13 9 17 19 7"/></svg>'}</span>
+        <span>${label}</span>
+      </div>
+    `).join('');
+    clarifyInput.value = '';
+    updateClarifyCount();
+
+    clarifyOverlay.classList.remove('hidden');
+    document.querySelector('.composer').classList.add('hidden');
+
+    clarifyList.querySelectorAll('.clarify-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const val = item.dataset.value;
+        if (clarifySelection.has(val)) {
+          clarifySelection.delete(val);
+          item.classList.remove('active');
+        } else {
+          clarifySelection.add(val);
+          item.classList.add('active');
+        }
+        updateClarifyCount();
+      });
+    });
+  }
+
+  function closeClarify() {
+    clarifyOverlay.classList.add('hidden');
+    document.querySelector('.composer').classList.remove('hidden');
+  }
+
+  function updateClarifyCount() {
+    const n = clarifySelection.size;
+    clarifyCount.textContent = `${n} selected`;
+  }
+
+  clarifySkip.addEventListener('click', () => {
+    closeClarify();
+    runFallback();
+  });
+
+  clarifySubmit.addEventListener('click', () => {
+    const custom = clarifyInput.value.trim();
+    const choices = new Set(clarifySelection);
+    if (custom) choices.add(custom);
+    closeClarify();
+    if (!choices.size) { runFallback(); return; }
+
+    const combined = Array.from(choices).join(', ');
+    addUserMsg(combined);
+    if (clarifyMode === 'graph' || /chart|histogram|scatter/i.test(combined)) {
+      runChart();
+    } else {
+      runAnalyze();
+    }
+  });
+
+  clarifyInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); clarifySubmit.click(); }
+    if (e.key === 'Escape') { e.preventDefault(); clarifySkip.click(); }
+  });
+
+  // ── Analyze flow ──
+  function runAnalyze() {
+    const el = addAIContainer();
+    el.innerHTML = `
+      <div class="msg-ai-intro">Let me take a closer look at your dataset…</div>
+      <div class="msg-section-label">Steps</div>
+      <div class="steps">
+        <div class="step">
+          <span class="step-dot active" id="sd1"></span>
+          <div class="step-body">
+            <div class="step-label">Reading and indexing your CSV file</div>
+            <div class="step-sub" id="ss1">Processing…</div>
+          </div>
+        </div>
+        <div class="step">
+          <span class="step-dot" id="sd2"></span>
+          <div class="step-body">
+            <div class="step-label">Analyzing dataset structure and patterns</div>
+            <div class="step-sub" id="ss2">Queued…</div>
+          </div>
+        </div>
+      </div>`;
+    scrollChat();
+
+    setTimeout(() => {
+      const d1 = document.getElementById('sd1'), s1 = document.getElementById('ss1');
+      const d2 = document.getElementById('sd2'), s2 = document.getElementById('ss2');
+      if (d1) { d1.className = 'step-dot done'; }
+      if (s1) { s1.textContent = 'Complete'; }
+      if (d2) { d2.className = 'step-dot active'; }
+      if (s2) { s2.textContent = 'Analyzing…'; }
+    }, 900);
+
+    setTimeout(() => {
+      el.innerHTML = `
+        <div class="msg-section-label">Steps</div>
+        <div class="steps">
+          <div class="step">
+            <span class="step-dot done"></span>
+            <div class="step-body">
+              <div class="step-label">Analyzed, compiled, and validated your Titanic dataset</div>
+              <div class="step-sub">Analyzed data <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></div>
+            </div>
+          </div>
+          <div class="step">
+            <span class="step-dot done"></span>
+            <div class="step-body">
+              <div class="step-label link" onclick="openSources()">Cross-referenced 2 sources</div>
+            </div>
+          </div>
+        </div>
+        <div class="msg-section-label">Response</div>
+        <div class="msg-answer">
+          The Titanic dataset contains <strong>891 passengers</strong> across 12 columns.
+          <span class="source-ref" data-src-id="kaggle" data-name="Kaggle" data-icon-bg="#e8f0fe" data-fav-type="csv" data-title="Titanic — Machine Learning from Disaster" data-desc="Complete passenger manifest with survival outcomes, class, age, sex, and fare data for all 891 records."><span class="src-favicon"><svg viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="5.5" stroke="#4d52e6" stroke-width="1.2"/><path d="M6.5 1.5 C4 4 4 9 6.5 11.5 C9 9 9 4 6.5 1.5" stroke="#4d52e6" stroke-width="1.1" fill="none"/><line x1="1" y1="6.5" x2="12" y2="6.5" stroke="#4d52e6" stroke-width="1.1"/></svg></span>kaggle</span>
+          Overall survival rate was <strong>38.4%</strong> — 342 of 891 passengers survived. First-class passengers had the highest survival rate at <strong>62.9%</strong>, compared to just <strong>24.2%</strong> for third class.
+          <span class="source-ref" data-src-id="bbti" data-name="UK National Archives" data-icon-bg="#f0faf5" data-fav-type="doc" data-title="British Board of Trade Inquiry 1912" data-desc="Official casualty records from the British government inquiry with class-by-class survival breakdowns."><span class="src-favicon"><svg viewBox="0 0 13 13" fill="none"><rect x="2" y="1" width="9" height="11" rx="1.5" stroke="#16a34a" stroke-width="1.2"/><line x1="4" y1="4.5" x2="9" y2="4.5" stroke="#16a34a" stroke-width="1"/><line x1="4" y1="6.5" x2="9" y2="6.5" stroke="#16a34a" stroke-width="1"/><line x1="4" y1="8.5" x2="7" y2="8.5" stroke="#16a34a" stroke-width="1"/></svg></span>UK Archives</span>
+          Women survived at a significantly higher rate (<strong>74.2%</strong>) than men (<strong>18.9%</strong>). Average age of survivors was <strong>28.3 years</strong>.
+        </div>
+        <div class="msg-section-label">Suggestion</div>
+        <div class="msg-suggestion">Try breaking this down further — ask about survival by embarkment port or fare tier to uncover more socioeconomic patterns.</div>
+        <div class="msg-section-label">Sources & Confidence</div>
+        <div class="msg-meta">
+          <span class="meta-label">Sources</span>
+          <button class="ai-sources-btn" onclick="openSources()">
+            <span class="fav-stack">
+              <span class="fav-i" style="background:#e8f0fe"><svg viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="5.5" stroke="#4d52e6" stroke-width="1.2"/><path d="M6.5 1.5 C4 4 4 9 6.5 11.5 C9 9 9 4 6.5 1.5" stroke="#4d52e6" stroke-width="1.1" fill="none"/><line x1="1" y1="6.5" x2="12" y2="6.5" stroke="#4d52e6" stroke-width="1.1"/></svg></span>
+              <span class="fav-i" style="background:#f0faf5"><svg viewBox="0 0 13 13" fill="none"><rect x="2" y="1" width="9" height="11" rx="1.5" stroke="#16a34a" stroke-width="1.2"/><line x1="4" y1="4.5" x2="9" y2="4.5" stroke="#16a34a" stroke-width="1"/><line x1="4" y1="6.5" x2="9" y2="6.5" stroke="#16a34a" stroke-width="1"/></svg></span>
+            </span>
+            2 sources
+          </button>
+          <span class="meta-sep">•</span>
+          <span class="meta-label">Confidence</span>
+          <span class="meta-value">91%</span>
+          <span class="meta-help">?
+            <span class="meta-tooltip">This is how confident we are in our answer. To improve this, upload additional labeled samples.</span>
+          </span>
+        </div>
+        <div class="ai-toolbar">
+          <button class="ai-tool-btn" title="Share"><svg viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></button>
+          <button class="ai-tool-btn" title="Download"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>
+          <button class="ai-tool-btn" title="Copy"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button>
+          <button class="ai-tool-btn" title="Retry"><svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg></button>
+        </div>
+        <div class="msg-followups">
+          <div class="msg-followups-heading">Follow-ups</div>
+          <div class="followup-list">
+            <div class="followup-item">What was the survival rate broken down by gender and class combined?<span class="followup-arrow"><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span></div>
+            <div class="followup-item">How does passenger age correlate with survival outcome?<span class="followup-arrow"><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span></div>
+            <div class="followup-item">Show me a chart of survival rates by embarkment port.<span class="followup-arrow"><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span></div>
+          </div>
+        </div>`;
+      initSourceChips(el);
+      attachFollowupHandlers(el);
+      scrollChat();
+    }, 2400);
+  }
+
+  // ── Chart flow ──
+  function runChart() {
+    const el = addAIContainer();
+    el.innerHTML = `<div class="msg-ai-intro">Generating a visualization…</div>`;
+    scrollChat();
+
+    setTimeout(() => {
+      el.innerHTML = `
+        <div class="msg-section-label">Steps</div>
+        <div class="steps">
+          <div class="step">
+            <span class="step-dot done"></span>
+            <div class="step-body">
+              <div class="step-label">Queried dataset and generated survival by class chart</div>
+              <div class="step-sub">Chart ready <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></div>
+            </div>
+          </div>
+        </div>
+        <div class="msg-section-label">Response</div>
+        <div class="msg-answer">
+          Here's a breakdown of survival by passenger class.
+          <span class="source-ref" data-src-id="kaggle" data-name="Kaggle" data-icon-bg="#e8f0fe" data-fav-type="csv" data-title="Titanic — Machine Learning from Disaster" data-desc="Complete passenger manifest with survival outcomes, class, age, sex, and fare data for all 891 records."><span class="src-favicon"><svg viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="5.5" stroke="#4d52e6" stroke-width="1.2"/><path d="M6.5 1.5 C4 4 4 9 6.5 11.5 C9 9 9 4 6.5 1.5" stroke="#4d52e6" stroke-width="1.1" fill="none"/><line x1="1" y1="6.5" x2="12" y2="6.5" stroke="#4d52e6" stroke-width="1.1"/></svg></span>kaggle</span>
+          First-class passengers had over <strong>2.5×</strong> the survival rate of third-class passengers — a clear socioeconomic disparity in who made it to the lifeboats.
+        </div>
+        <div class="msg-section-label">Suggestion</div>
+        <div class="msg-suggestion">Want to layer gender onto this chart? Ask me to "show survival by class and gender" for a grouped view.</div>
+        <div class="msg-section-label">Sources & Confidence</div>
+        <div class="msg-meta">
+          <span class="meta-label">Sources</span>
+          <button class="ai-sources-btn" onclick="openSources()">
+            <span class="fav-stack">
+              <span class="fav-i" style="background:#e8f0fe"><svg viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="5.5" stroke="#4d52e6" stroke-width="1.2"/><path d="M6.5 1.5 C4 4 4 9 6.5 11.5 C9 9 9 4 6.5 1.5" stroke="#4d52e6" stroke-width="1.1" fill="none"/><line x1="1" y1="6.5" x2="12" y2="6.5" stroke="#4d52e6" stroke-width="1.1"/></svg></span>
+            </span>
+            1 source
+          </button>
+          <span class="meta-sep">•</span>
+          <span class="meta-label">Confidence</span>
+          <span class="meta-value">High</span>
+          <span class="meta-help">?
+            <span class="meta-tooltip">This is how confident we are in our answer. To improve this, provide a larger sample or clarify key fields.</span>
+          </span>
+        </div>
+        <div class="ai-toolbar">
+          <button class="ai-tool-btn" title="Share"><svg viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></button>
+          <button class="ai-tool-btn" title="Download"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>
+          <button class="ai-tool-btn" title="Copy"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button>
+          <button class="ai-tool-btn" title="Retry"><svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg></button>
+        </div>
+        <div class="msg-followups">
+          <div class="msg-followups-heading">Follow-ups</div>
+          <div class="followup-list">
+            <div class="followup-item">Show survival rate by class and gender side by side.<span class="followup-arrow"><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span></div>
+            <div class="followup-item">Plot fare distribution across passenger classes.<span class="followup-arrow"><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span></div>
+            <div class="followup-item">Which embarkment port had the highest survival rate?<span class="followup-arrow"><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span></div>
+          </div>
+        </div>`;
+      initSourceChips(el);
+      attachFollowupHandlers(el);
+      scrollChat();
+      openChart();
+    }, 1600);
+  }
+
+  // ── Fallback ──
+  function runFallback() {
+    const el = addAIContainer();
+    el.innerHTML = `<div class="msg-ai-intro" style="color:#555;font-style:normal">Try asking me to <strong>analyze</strong> your data or <strong>generate a chart</strong> to visualize it. You can also ask specific questions like <em>"What was the survival rate by gender?"</em></div>`;
+    scrollChat();
+  }
+
+  // ── Sources panel ──
+  function openSources() {
+    sidePanel.innerHTML = `
+      <div class="panel-hdr">
+        <div class="panel-hdr-row">
+          <div class="panel-title">Sources</div>
+          <button class="panel-close" onclick="closePanel()"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        </div>
+        <div class="panel-subtitle">Explore saved sources, delete or add</div>
+      </div>
+      <div class="panel-body">
+        <div class="src-group-title">
+          <svg viewBox="0 0 24 24" width="14" height="14"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" stroke="#16a34a" fill="none" stroke-width="2"/><polyline points="17 8 12 3 7 8" stroke="#16a34a" fill="none" stroke-width="2"/><line x1="12" y1="3" x2="12" y2="15" stroke="#16a34a" fill="none" stroke-width="2"/></svg>
+          Uploaded <span class="src-group-count">3</span>
+        </div>
+
+        <div class="src-card" data-src-id="kaggle">
+          <div class="src-card-head">
+            <div class="src-icon" style="background:#eef3ff">
+              <svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="#4d52e6" stroke-width="1.6"/><path d="M10 3 C7 6 7 14 10 17 C13 14 13 6 10 3" stroke="#4d52e6" stroke-width="1.4" fill="none"/></svg>
+            </div>
+            <div class="src-card-body">
+              <div class="src-card-name">titanic_passengers.csv</div>
+              <div class="src-card-meta">Updated Feb 10, 2026 <span class="src-meta-dot"></span> Kaggle • Public Dataset</div>
+              <div class="src-used">Used for
+                <span>Passenger count and survival outcomes</span>
+                <span>Class-by-class survival rates</span>
+              </div>
+            </div>
+          </div>
+          <div class="src-evidence">
+            <div class="src-badge">Table Snippet</div>
+            <table class="src-table">
+              <thead><tr><th>PassengerId</th><th>Survived</th><th>Class</th><th>Sex</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>0</td><td>3</td><td>male</td></tr>
+                <tr><td>2</td><td>1</td><td>1</td><td>female</td></tr>
+                <tr><td>3</td><td>1</td><td>3</td><td>female</td></tr>
+              </tbody>
+            </table>
+            <a class="src-link">View full dataset</a>
+          </div>
+        </div>
+
+        <div class="src-card" data-src-id="age-bins">
+          <div class="src-card-head">
+            <div class="src-icon" style="background:#f0faf5">
+              <svg viewBox="0 0 20 20" fill="none"><rect x="3" y="2" width="14" height="16" rx="2" stroke="#16a34a" stroke-width="1.5"/><line x1="6" y1="6" x2="14" y2="6" stroke="#16a34a" stroke-width="1.2"/></svg>
+            </div>
+            <div class="src-card-body">
+              <div class="src-card-name">age_survival_bins.csv</div>
+              <div class="src-card-meta">Updated Feb 11, 2026 <span class="src-meta-dot"></span> Generated • QueryHat</div>
+              <div class="src-used">Used for
+                <span>Age group survival rates</span>
+                <span>Median age comparison</span>
+              </div>
+            </div>
+          </div>
+          <div class="src-evidence">
+            <div class="src-badge">Table Snippet</div>
+            <table class="src-table">
+              <thead><tr><th>Age Group</th><th>Survived</th><th>Total</th><th>Rate</th></tr></thead>
+              <tbody>
+                <tr><td>0–10</td><td>52</td><td>64</td><td>81.3%</td></tr>
+                <tr><td>11–20</td><td>39</td><td>70</td><td>55.7%</td></tr>
+                <tr><td>21–30</td><td>101</td><td>228</td><td>44.3%</td></tr>
+              </tbody>
+            </table>
+            <a class="src-link">View full dataset</a>
+          </div>
+        </div>
+
+        <div class="src-card" data-src-id="ports">
+          <div class="src-card-head">
+            <div class="src-icon" style="background:#fff7ed">
+              <svg viewBox="0 0 20 20" fill="none"><path d="M3 16h14M5 16V7l5-4 5 4v9" stroke="#f97316" stroke-width="1.5"/></svg>
+            </div>
+            <div class="src-card-body">
+              <div class="src-card-name">embarkment_summary.csv</div>
+              <div class="src-card-meta">Updated Feb 11, 2026 <span class="src-meta-dot"></span> Uploaded • Internal</div>
+              <div class="src-used">Used for
+                <span>Survival by embarkment port</span>
+                <span>Passenger distribution by port</span>
+              </div>
+            </div>
+          </div>
+          <div class="src-evidence">
+            <div class="src-badge">Table Snippet</div>
+            <table class="src-table">
+              <thead><tr><th>Port</th><th>Passengers</th><th>Survived</th><th>Rate</th></tr></thead>
+              <tbody>
+                <tr><td>Southampton</td><td>644</td><td>218</td><td>33.9%</td></tr>
+                <tr><td>Cherbourg</td><td>168</td><td>93</td><td>55.4%</td></tr>
+                <tr><td>Queenstown</td><td>77</td><td>30</td><td>39.0%</td></tr>
+              </tbody>
+            </table>
+            <a class="src-link">View full dataset</a>
+          </div>
+        </div>
+
+        <div class="src-group-title">
+          <svg viewBox="0 0 24 24" width="14" height="14"><circle cx="12" cy="12" r="9" stroke="#2563eb" fill="none" stroke-width="2"/><path d="M12 3c-2.5 4-2.5 14 0 18M12 3c2.5 4 2.5 14 0 18M3.6 9h16.8M3.6 15h16.8" stroke="#2563eb" fill="none" stroke-width="2"/></svg>
+          Web <span class="src-group-count">2</span>
+        </div>
+
+        <div class="src-card" data-src-id="bbti">
+          <div class="src-card-head">
+            <div class="src-icon" style="background:#f0faf5">
+              <svg viewBox="0 0 20 20" fill="none"><rect x="3" y="2" width="14" height="16" rx="2" stroke="#16a34a" stroke-width="1.5"/><text x="10" y="13" font-size="6" fill="#16a34a" text-anchor="middle" font-weight="700">DOC</text></svg>
+            </div>
+            <div class="src-card-body">
+              <div class="src-card-name">UK National Archives — BBTI 1912</div>
+              <div class="src-card-meta">Accessed Feb 9, 2026 <span class="src-meta-dot"></span> Government Archive</div>
+              <div class="src-used">Used for
+                <span>Class-by-class survival breakdown</span>
+                <span>Official casualty totals</span>
+              </div>
+            </div>
+          </div>
+          <div class="src-evidence">
+            <div class="src-badge">Web Quote</div>
+            <div class="src-quote">"First-class survival rates exceeded 60% while third class remained below 30% in the official inquiry tables."</div>
+            <a class="src-link">View source page</a>
+          </div>
+        </div>
+
+        <div class="src-card" data-src-id="kaggle-web">
+          <div class="src-card-head">
+            <div class="src-icon" style="background:#eef3ff">
+              <svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="#4d52e6" stroke-width="1.6"/><path d="M10 3 C7 6 7 14 10 17 C13 14 13 6 10 3" stroke="#4d52e6" stroke-width="1.4" fill="none"/></svg>
+            </div>
+            <div class="src-card-body">
+              <div class="src-card-name">Kaggle — Titanic Dataset Page</div>
+              <div class="src-card-meta">Accessed Feb 10, 2026 <span class="src-meta-dot"></span> Public Dataset Index</div>
+              <div class="src-used">Used for
+                <span>Dataset schema reference</span>
+                <span>Field definitions and notes</span>
+              </div>
+            </div>
+          </div>
+          <div class="src-evidence">
+            <div class="src-badge">Web Quote</div>
+            <div class="src-quote">"PassengerId, Survived, Pclass, Name, Sex, Age, SibSp, Parch, Fare, Embarked."</div>
+            <a class="src-link">View source page</a>
+          </div>
+        </div>
+
+        <button class="panel-add" onclick="openUploadModal()">+ Add new source</button>
+      </div>`;
+    sidePanel.classList.add('open');
+    bindSourcePanelInteractions();
+  }
+
+  // ── Chart panel ──
+  function openChart() {
+    document.querySelector('.sidebar').classList.add('collapsed');
+    if (!createdGraphs.length) {
+      createdGraphs.push({ title: 'Titanic Survival — Class Comparison', time: 'Just now' });
+    }
+    sidePanel.innerHTML = `
+      <div class="analysis-hdr">
+        <div class="analysis-hdr-top">
+          <div>
+            <div class="analysis-label">Analysis</div>
+            <div class="analysis-title">Titanic Survival — Class Comparison</div>
+          </div>
+          <button class="panel-close" onclick="closePanel()"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        </div>
+        <div class="analysis-tabs">
+          <button class="analysis-tab active" data-tab="chart">Chart</button>
+          <button class="analysis-tab" data-tab="summary">Summary</button>
+          <button class="analysis-tab" data-tab="sources">Sources</button>
+        </div>
+      </div>
+      <div class="analysis-body">
+        <div class="analysis-panel active" data-panel="chart">
+          <div class="analysis-section">
+            <div class="analysis-section-label">Survival Rate by Passenger Class</div>
+            <div class="analysis-chart-wrap">
+              <svg viewBox="0 0 420 220" width="100%" xmlns="http://www.w3.org/2000/svg">
+                <rect width="420" height="220" fill="#fff"/>
+                <line x1="52" y1="20" x2="52" y2="170" stroke="#e8e8e8" stroke-width="1"/>
+                <line x1="52" y1="170" x2="404" y2="170" stroke="#e8e8e8" stroke-width="1"/>
+                <line x1="52" y1="130" x2="404" y2="130" stroke="#f0f0f0" stroke-width="1" stroke-dasharray="3,4"/>
+                <line x1="52" y1="90" x2="404" y2="90" stroke="#f0f0f0" stroke-width="1" stroke-dasharray="3,4"/>
+                <line x1="52" y1="50" x2="404" y2="50" stroke="#f0f0f0" stroke-width="1" stroke-dasharray="3,4"/>
+                <text x="42" y="173" font-size="10" fill="#999" text-anchor="end" font-family="Inter,sans-serif">0%</text>
+                <text x="42" y="133" font-size="10" fill="#999" text-anchor="end" font-family="Inter,sans-serif">25%</text>
+                <text x="42" y="93" font-size="10" fill="#999" text-anchor="end" font-family="Inter,sans-serif">50%</text>
+                <text x="42" y="53" font-size="10" fill="#999" text-anchor="end" font-family="Inter,sans-serif">75%</text>
+                <rect x="90"  y="72" width="46" height="98" rx="6" fill="#4d52e6"/>
+                <rect x="190" y="95" width="46" height="75" rx="6" fill="#9aa0ff"/>
+                <rect x="290" y="128" width="46" height="42" rx="6" fill="#d4d7ff"/>
+                <text x="113" y="187" font-size="10" fill="#777" text-anchor="middle" font-family="Inter,sans-serif">1st</text>
+                <text x="213" y="187" font-size="10" fill="#777" text-anchor="middle" font-family="Inter,sans-serif">2nd</text>
+                <text x="313" y="187" font-size="10" fill="#777" text-anchor="middle" font-family="Inter,sans-serif">3rd</text>
+                <text x="210" y="210" font-size="10" fill="#999" text-anchor="middle" font-family="Inter,sans-serif">Passenger class</text>
+                <text x="14" y="100" font-size="10" fill="#999" text-anchor="middle" font-family="Inter,sans-serif" transform="rotate(-90 14 100)">Survival rate (%)</text>
+              </svg>
+            </div>
+            <div class="analysis-para" style="margin-top:10px">First-class passengers show the highest survival rate, with a steady drop across second and third class.</div>
+            <div class="analysis-para">The gap between first and third class is nearly 39 percentage points.</div>
+            <div class="chart-toolbar">
+              <button class="chart-btn" id="shareChartBtn">Share</button>
+              <button class="chart-btn" id="downloadChartBtn">Download</button>
+              <button class="chart-btn primary" id="fullscreenChartBtn">Fullscreen</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="analysis-panel" data-panel="summary">
+          <div class="analysis-section">
+            <div class="analysis-section-label">Key Takeaways</div>
+            <ul class="analysis-takeaways">
+              <li>First-class passengers show the highest survival rate at <strong>62.9%</strong>.</li>
+              <li>Third-class survival falls to <strong>24.2%</strong>, indicating a large class gap.</li>
+              <li>Second-class sits at <strong>47.3%</strong>, closer to first than third.</li>
+            </ul>
+          </div>
+          <div class="analysis-section">
+            <div class="analysis-section-label">What the Data Says</div>
+            <p class="analysis-para">The chart shows a clear gradient by passenger class: survival declines as class decreases. The difference between first and third class is about <strong>38.7 percentage points</strong>, suggesting strong access and proximity effects during evacuation.</p>
+          </div>
+          <div class="analysis-section">
+            <div class="analysis-section-label">What's Missing / Data Assumptions</div>
+            <ul class="analysis-missing">
+              <li>Data excludes crew records; including crew could shift overall survival context.</li>
+              <li>Assumes class is the primary driver; cabin location and lifeboat access are not directly modeled.</li>
+              <li><strong>Helpful input:</strong> add cabin deck or ticket groupings to refine access patterns.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="analysis-panel" data-panel="sources">
+          <div class="analysis-section">
+            <div class="analysis-section-label">Sources</div>
+            <div class="src-group-title">
+              <svg viewBox="0 0 24 24" width="14" height="14"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" stroke="#16a34a" fill="none" stroke-width="2"/><polyline points="17 8 12 3 7 8" stroke="#16a34a" fill="none" stroke-width="2"/><line x1="12" y1="3" x2="12" y2="15" stroke="#16a34a" fill="none" stroke-width="2"/></svg>
+              Uploaded <span class="src-group-count">2</span>
+            </div>
+            <div class="src-card" data-src-id="kaggle">
+              <div class="src-card-head">
+                <div class="src-icon" style="background:#eef3ff">
+                  <svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="#4d52e6" stroke-width="1.6"/><path d="M10 3 C7 6 7 14 10 17 C13 14 13 6 10 3" stroke="#4d52e6" stroke-width="1.4" fill="none"/></svg>
+                </div>
+                <div class="src-card-body">
+                  <div class="src-card-name">titanic_passengers.csv</div>
+                  <div class="src-card-meta">Updated Feb 10, 2026 <span class="src-meta-dot"></span> Kaggle • Public Dataset</div>
+                  <div class="src-used">Used for
+                    <span>Passenger count and survival outcomes</span>
+                    <span>Class-by-class survival rates</span>
+                  </div>
+                </div>
+              </div>
+              <div class="src-evidence">
+                <div class="src-badge">Table Snippet</div>
+                <table class="src-table">
+                  <thead><tr><th>PassengerId</th><th>Survived</th><th>Class</th><th>Sex</th></tr></thead>
+                  <tbody>
+                    <tr><td>1</td><td>0</td><td>3</td><td>male</td></tr>
+                    <tr><td>2</td><td>1</td><td>1</td><td>female</td></tr>
+                    <tr><td>3</td><td>1</td><td>3</td><td>female</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="src-group-title" style="margin-top:14px">
+              <svg viewBox="0 0 24 24" width="14" height="14"><circle cx="12" cy="12" r="9" stroke="#2563eb" fill="none" stroke-width="2"/><path d="M12 3c-2.5 4-2.5 14 0 18M12 3c2.5 4 2.5 14 0 18M3.6 9h16.8M3.6 15h16.8" stroke="#2563eb" fill="none" stroke-width="2"/></svg>
+              Web <span class="src-group-count">1</span>
+            </div>
+            <div class="src-card" data-src-id="kaggle-web">
+              <div class="src-card-head">
+                <div class="src-icon" style="background:#eef3ff">
+                  <svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="#4d52e6" stroke-width="1.6"/><path d="M10 3 C7 6 7 14 10 17 C13 14 13 6 10 3" stroke="#4d52e6" stroke-width="1.4" fill="none"/></svg>
+                </div>
+                <div class="src-card-body">
+                  <div class="src-card-name">Kaggle — Titanic Dataset Page</div>
+                  <div class="src-card-meta">Accessed Feb 10, 2026 <span class="src-meta-dot"></span> Public Dataset Index</div>
+                  <div class="src-used">Used for
+                    <span>Dataset schema reference</span>
+                  </div>
+                </div>
+              </div>
+              <div class="src-evidence">
+                <div class="src-badge">Web Quote</div>
+                <div class="src-quote">"PassengerId, Survived, Pclass, Name, Sex, Age, SibSp, Parch, Fare, Embarked."</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    sidePanel.classList.add('open');
+
+    sidePanel.querySelectorAll('.analysis-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        sidePanel.querySelectorAll('.analysis-tab').forEach(t => t.classList.remove('active'));
+        sidePanel.querySelectorAll('.analysis-panel').forEach(p => p.classList.remove('active'));
+        tab.classList.add('active');
+        sidePanel.querySelector(`.analysis-panel[data-panel="${tab.dataset.tab}"]`).classList.add('active');
+      });
+    });
+
+    bindSourcePanelInteractions();
+
+    const fullscreenBtn = sidePanel.querySelector('#fullscreenChartBtn');
+    const downloadBtn = sidePanel.querySelector('#downloadChartBtn');
+    const shareBtn = sidePanel.querySelector('#shareChartBtn');
+    if (fullscreenBtn) {
+      fullscreenBtn.addEventListener('click', () => {
+        const svg = sidePanel.querySelector('.analysis-chart-wrap svg');
+        if (!svg) return;
+        const container = document.getElementById('chartFullscreenContent');
+        container.innerHTML = svg.outerHTML;
+        document.getElementById('chartFullscreen').classList.add('open');
+      });
+    }
+    if (downloadBtn) {
+      downloadBtn.addEventListener('click', () => {
+        const svg = sidePanel.querySelector('.analysis-chart-wrap svg');
+        if (!svg) return;
+        const blob = new Blob([svg.outerHTML], { type: 'image/svg+xml' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'chart.svg';
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+    }
+    if (shareBtn) {
+      shareBtn.addEventListener('click', () => {
+        alert('Share link copied');
+      });
+    }
+  }
+
+  function openGraphsList() {
+    document.querySelector('.sidebar').classList.add('collapsed');
+    if (!createdGraphs.length) {
+      sidePanel.innerHTML = `
+        <div class="panel-hdr">
+          <div class="panel-hdr-row">
+            <div class="panel-title">Created Graphs</div>
+            <button class="panel-close" onclick="closePanel()"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+          </div>
+          <div class="panel-subtitle">No graphs created yet</div>
+        </div>
+        <div class="panel-body">
+          <div class="analysis-para">Generate a chart to see it listed here.</div>
+        </div>`;
+      sidePanel.classList.add('open');
+      return;
+    }
+    sidePanel.innerHTML = `
+      <div class="panel-hdr">
+        <div class="panel-hdr-row">
+          <div class="panel-title">Created Graphs</div>
+          <button class="panel-close" onclick="closePanel()"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        </div>
+        <div class="panel-subtitle">Select a graph to open</div>
+      </div>
+      <div class="panel-body">
+        ${createdGraphs.map((g, i) => `
+          <div class="src-card" style="cursor:pointer" onclick="openChart()">
+            <div class="src-card-head">
+              <div class="src-icon" style="background:#eef3ff">
+                <svg viewBox="0 0 20 20" fill="none"><polyline points="2,14 6,9 10,12 14,6 18,9" stroke="#4d52e6" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div class="src-card-body">
+                <div class="src-card-name">${g.title}</div>
+                <div class="src-card-meta">${g.time}</div>
+              </div>
+            </div>
+          </div>
+        `).join('')}
+      </div>`;
+    sidePanel.classList.add('open');
+  }
+
+  function downloadChart() {
+    const canvas = document.getElementById('panelChart');
+    if (!canvas) return;
+    const a = document.createElement('a');
+    a.download = 'survival-by-class.png';
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  }
+
+  function closePanel() {
+    sidePanel.classList.remove('open');
+    sidePanel.innerHTML = '';
+    if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+    document.querySelector('.sidebar').classList.remove('collapsed');
+  }
+
+  const fs = document.getElementById('chartFullscreen');
+  if (fs) {
+    fs.addEventListener('click', e => {
+      if (e.target === fs) fs.classList.remove('open');
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') fs.classList.remove('open');
+    });
+  }
+
+  // ── Sidebar toggles ──
+  function toggleSection(hdr) {
+    const items = hdr.nextElementSibling;
+    items.style.display = items.style.display === 'none' ? '' : 'none';
+  }
+
+  // ── Drag & drop ──
+  document.addEventListener('dragenter', e => { dragCnt++; if (e.dataTransfer.types.includes('Files')) dragOverlay.classList.add('show'); });
+  document.addEventListener('dragleave', () => { if (--dragCnt <= 0) { dragCnt = 0; dragOverlay.classList.remove('show'); } });
+  document.addEventListener('dragover',  e => e.preventDefault());
+  document.addEventListener('drop', e => {
+    e.preventDefault(); dragCnt = 0; dragOverlay.classList.remove('show');
+    const f = e.dataTransfer.files[0];
+    if (f) handleFiles(e.dataTransfer.files);
+  });
+
+  // ── Sidebar: Projects link ──
+  document.querySelectorAll('.sb-sec-head').forEach(h => {
+    h.addEventListener('click', function() {
+      if (this.textContent.trim().startsWith('Projects')) showProjects();
+    });
+  });
+
+  // ── Side panel resize (drag left border) ──
+  let resizing = false;
+  document.addEventListener('mousedown', e => {
+    if (!sidePanel.classList.contains('open')) return;
+    const rect = sidePanel.getBoundingClientRect();
+    if (e.clientX >= rect.left - 6 && e.clientX <= rect.left + 6) {
+      resizing = true;
+      document.body.style.cursor = 'ew-resize';
+      e.preventDefault();
+    }
+  });
+  document.addEventListener('mousemove', e => {
+    if (!resizing) return;
+    const newWidth = Math.min(window.innerWidth * 0.7, Math.max(420, window.innerWidth - e.clientX));
+    sidePanel.style.width = newWidth + 'px';
+  });
+  document.addEventListener('mouseup', () => {
+    if (!resizing) return;
+    resizing = false;
+    document.body.style.cursor = '';
+  });
+</script>
+</body>
+</html>

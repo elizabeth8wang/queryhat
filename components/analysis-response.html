@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QueryHat — Analysis Response</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:         #0d0e0b;
+      --surface:    #141510;
+      --border:     rgba(232,230,220,0.09);
+      --blue:       #4a80e8;
+      --blue-dim:   rgba(74,128,232,0.12);
+      --orange:     #d97b4a;
+      --orange-dim: rgba(217,123,74,0.12);
+      --green:      #5aaa7e;
+      --green-dim:  rgba(90,170,126,0.12);
+      --text:       #e8e6dc;
+      --muted:      rgba(232,230,220,0.38);
+      --sub:        rgba(232,230,220,0.58);
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    /* ── Demo trigger ── */
+    .demo-page {
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 14px;
+    }
+    .demo-label { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+    .open-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 9px 20px; border-radius: 6px;
+      border: 1px solid rgba(74,128,232,0.35); background: var(--blue-dim);
+      font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 500;
+      color: var(--blue); cursor: pointer; transition: background 0.15s, border-color 0.15s;
+    }
+    .open-btn:hover { background: rgba(74,128,232,0.2); border-color: rgba(74,128,232,0.55); }
+    .open-btn svg { width: 13px; height: 13px; stroke: currentColor; stroke-width: 2; fill: none; }
+
+    /* ── Overlay ── */
+    .overlay {
+      position: fixed; inset: 0; background: rgba(4,5,3,0.6); backdrop-filter: blur(3px);
+      z-index: 300; opacity: 0; pointer-events: none; transition: opacity 0.22s ease;
+    }
+    .overlay.open { opacity: 1; pointer-events: all; }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      position: fixed; top: 0; right: 0; bottom: 0;
+      width: 480px; max-width: 96vw;
+      background: #111210; border-left: 1px solid var(--border);
+      display: flex; flex-direction: column; z-index: 400;
+      transform: translateX(100%); transition: transform 0.28s cubic-bezier(.32,.72,0,1);
+      box-shadow: -8px 0 40px rgba(0,0,0,0.5);
+    }
+    .sidebar.open { transform: translateX(0); }
+
+    /* ── Sidebar header ── */
+    .sb-header { flex-shrink: 0; padding: 18px 20px 0; border-bottom: 1px solid var(--border); }
+
+    .sb-header-top {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 12px; margin-bottom: 16px;
+    }
+    .sb-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .sb-title { font-size: 17px; font-weight: 600; color: var(--text); letter-spacing: -0.02em; line-height: 1.2; }
+    .sb-title em { color: var(--blue); font-style: italic; font-weight: 400; }
+
+    .sb-close {
+      width: 28px; height: 28px; border-radius: 6px; border: none; background: none;
+      cursor: pointer; color: var(--muted); display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; transition: background 0.12s, color 0.12s;
+    }
+    .sb-close:hover { background: rgba(232,230,220,0.08); color: var(--text); }
+    .sb-close svg { width: 15px; height: 15px; stroke: currentColor; stroke-width: 2; fill: none; }
+
+    /* Tabs */
+    .sb-tabs { display: flex; overflow-x: auto; scrollbar-width: none; }
+    .sb-tabs::-webkit-scrollbar { display: none; }
+    .sb-tab {
+      font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 500;
+      padding: 9px 14px; border: none; background: none; color: var(--muted);
+      cursor: pointer; white-space: nowrap;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s, border-color 0.15s;
+      position: relative; top: 1px;
+    }
+    .sb-tab:hover { color: var(--sub); }
+    .sb-tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+
+    /* ── Scrollable body ── */
+    .sb-body { flex: 1; overflow-y: auto; }
+    .sb-body::-webkit-scrollbar { width: 4px; }
+    .sb-body::-webkit-scrollbar-track { background: transparent; }
+    .sb-body::-webkit-scrollbar-thumb { background: rgba(232,230,220,0.1); border-radius: 2px; }
+
+    /* Tab panels */
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ── Section ── */
+    .section { padding: 20px 22px; border-bottom: 1px solid var(--border); position: relative; }
+    .section:last-child { border-bottom: none; }
+
+    .section-accent {
+      position: absolute; left: 0; top: 20px; bottom: 20px; width: 2px; border-radius: 1px;
+    }
+    .accent-blue   { background: var(--blue); }
+    .accent-orange { background: var(--orange); }
+    .accent-green  { background: var(--green); }
+
+    .section-label {
+      font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 13px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    /* ── Key Takeaways ── */
+    .takeaways { list-style: none; display: flex; flex-direction: column; gap: 11px; }
+    .takeaway { display: flex; gap: 13px; align-items: flex-start; }
+    .takeaway-num { font-size: 11px; font-weight: 500; color: var(--muted); flex-shrink: 0; padding-top: 2px; min-width: 22px; }
+    .takeaway-text { font-size: 13.5px; color: var(--text); line-height: 1.55; }
+    .takeaway-text strong { color: var(--text); font-weight: 600; }
+
+    /* ── Data says ── */
+    .data-para { font-size: 13.5px; color: var(--sub); line-height: 1.75; }
+    .data-para em { color: var(--blue); font-style: normal; font-weight: 500; }
+
+    /* ── Evidence ── */
+    .evidence-list { display: flex; flex-direction: column; gap: 8px; }
+    .evidence-item {
+      display: flex; gap: 11px; align-items: flex-start;
+      padding: 10px 11px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 6px;
+      cursor: pointer; transition: border-color 0.15s;
+    }
+    .evidence-item:hover { border-color: rgba(232,230,220,0.18); }
+    .evidence-num { font-size: 11px; font-weight: 500; color: var(--muted); flex-shrink: 0; padding-top: 1px; min-width: 16px; }
+    .evidence-body { flex: 1; min-width: 0; }
+    .evidence-source { font-size: 10px; font-weight: 600; color: var(--orange); letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 3px; }
+    .evidence-text { font-size: 12px; color: var(--sub); line-height: 1.45; }
+    .evidence-link {
+      display: inline-flex; align-items: center; gap: 4px;
+      margin-top: 4px; font-size: 10.5px; color: var(--blue); text-decoration: none; opacity: 0.8;
+    }
+    .evidence-link:hover { opacity: 1; }
+    .evidence-link svg { width: 10px; height: 10px; stroke: currentColor; stroke-width: 2; fill: none; }
+
+    .sources-panel-link {
+      display: inline-flex; align-items: center; gap: 6px;
+      margin-top: 11px; padding: 7px 11px;
+      border: 1px solid rgba(74,128,232,0.3); border-radius: 5px;
+      background: var(--blue-dim); font-size: 11px; font-weight: 500;
+      color: var(--blue); cursor: pointer; text-decoration: none;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .sources-panel-link:hover { background: rgba(74,128,232,0.2); border-color: rgba(74,128,232,0.5); }
+    .sources-panel-link svg { width: 11px; height: 11px; stroke: currentColor; stroke-width: 2; fill: none; }
+
+    /* ── Chart ── */
+    .chart-svg-wrap { border-radius: 5px; overflow: hidden; border: 1px solid var(--border); }
+
+    /* ── Raw data table ── */
+    .raw-table-wrap { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+    .raw-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .raw-table th {
+      background: var(--surface); color: var(--muted); font-size: 10px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.06em; padding: 8px 12px;
+      text-align: left; border-bottom: 1px solid var(--border);
+    }
+    .raw-table td { padding: 7px 12px; color: var(--sub); border-bottom: 1px solid var(--border); }
+    .raw-table tr:last-child td { border-bottom: none; }
+    .raw-table tr:hover td { background: rgba(232,230,220,0.02); color: var(--text); }
+    .raw-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .raw-table .pos { color: var(--orange); }
+    .raw-empty { font-size: 12px; color: var(--muted); padding-top: 4px; }
+
+    /* ── Assumptions ── */
+    .assumption-list { list-style: none; display: flex; flex-direction: column; gap: 9px; }
+    .assumption-item { display: flex; gap: 10px; align-items: flex-start; font-size: 12.5px; color: var(--sub); line-height: 1.5; }
+    .assumption-bullet { width: 5px; height: 5px; border-radius: 50%; background: var(--orange); flex-shrink: 0; margin-top: 6px; }
+
+    /* ── Next questions ── */
+    .question-chips { display: flex; flex-direction: column; gap: 7px; }
+    .question-chip {
+      display: flex; align-items: center; gap: 10px; padding: 10px 11px;
+      border: 1px solid var(--border); border-radius: 6px;
+      background: var(--surface); cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+      text-align: left; width: 100%; font-family: 'Inter', sans-serif;
+    }
+    .question-chip:hover { background: var(--green-dim); border-color: rgba(90,170,126,0.3); }
+    .chip-arrow {
+      width: 20px; height: 20px; border-radius: 50%; background: var(--green-dim);
+      border: 1px solid rgba(90,170,126,0.25); display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; transition: background 0.15s;
+    }
+    .question-chip:hover .chip-arrow { background: rgba(90,170,126,0.25); }
+    .chip-arrow svg { width: 10px; height: 10px; stroke: var(--green); stroke-width: 2.5; fill: none; }
+    .chip-text { font-size: 12.5px; color: var(--sub); line-height: 1.4; flex: 1; }
+    .question-chip:hover .chip-text { color: var(--text); }
+  </style>
+</head>
+<body>
+
+<!-- Demo trigger -->
+<div class="demo-page">
+  <div class="demo-label">QueryHat — Analysis Response Panel</div>
+  <button class="open-btn" id="openBtn">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+    Open analysis
+  </button>
+</div>
+
+<!-- Overlay -->
+<div class="overlay" id="overlay"></div>
+
+<!-- ── Sidebar ── -->
+<div class="sidebar" id="sidebar" role="dialog" aria-label="Analysis Response">
+
+  <!-- Header -->
+  <div class="sb-header">
+    <div class="sb-header-top">
+      <div>
+        <div class="sb-label">Analysis</div>
+        <div class="sb-title">Coral Reef <em>Bleaching Trends</em></div>
+      </div>
+      <button class="sb-close" id="closeBtn" aria-label="Close">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div class="sb-tabs">
+      <button class="sb-tab active" data-tab="chart">Chart</button>
+      <button class="sb-tab" data-tab="summary">Summary</button>
+      <button class="sb-tab" data-tab="evidence">Evidence</button>
+      <button class="sb-tab" data-tab="raw">Raw Data</button>
+      <button class="sb-tab" data-tab="followup">Follow-Up</button>
+    </div>
+  </div>
+
+  <!-- Scrollable body -->
+  <div class="sb-body">
+
+    <!-- CHART tab -->
+    <div class="tab-panel active" data-panel="chart">
+      <div class="section">
+        <div class="section-accent accent-blue"></div>
+        <div class="section-label">Bleaching Events by Region</div>
+        <div class="chart-svg-wrap">
+          <svg viewBox="0 0 436 200" xmlns="http://www.w3.org/2000/svg" width="100%">
+            <rect width="436" height="200" fill="#111210"/>
+            <line x1="56" y1="18" x2="56" y2="162" stroke="rgba(232,230,220,0.07)" stroke-width="1"/>
+            <line x1="56" y1="162" x2="422" y2="162" stroke="rgba(232,230,220,0.07)" stroke-width="1"/>
+            <line x1="56" y1="128" x2="422" y2="128" stroke="rgba(232,230,220,0.05)" stroke-width="0.8" stroke-dasharray="3,4"/>
+            <line x1="56" y1="94"  x2="422" y2="94"  stroke="rgba(232,230,220,0.05)" stroke-width="0.8" stroke-dasharray="3,4"/>
+            <line x1="56" y1="60"  x2="422" y2="60"  stroke="rgba(232,230,220,0.05)" stroke-width="0.8" stroke-dasharray="3,4"/>
+            <text x="47" y="165" font-size="7" fill="rgba(232,230,220,0.3)" text-anchor="end" font-family="Inter,sans-serif">0</text>
+            <text x="47" y="131" font-size="7" fill="rgba(232,230,220,0.3)" text-anchor="end" font-family="Inter,sans-serif">25</text>
+            <text x="47" y="97"  font-size="7" fill="rgba(232,230,220,0.3)" text-anchor="end" font-family="Inter,sans-serif">50</text>
+            <text x="47" y="63"  font-size="7" fill="rgba(232,230,220,0.3)" text-anchor="end" font-family="Inter,sans-serif">75</text>
+            <!-- GBR -->
+            <rect x="66"  y="78"  width="22" height="84"  rx="2" fill="rgba(74,128,232,0.65)"/>
+            <rect x="90"  y="48"  width="22" height="114" rx="2" fill="rgba(90,170,126,0.75)"/>
+            <!-- CT -->
+            <rect x="136" y="96"  width="22" height="66"  rx="2" fill="rgba(74,128,232,0.65)"/>
+            <rect x="160" y="62"  width="22" height="100" rx="2" fill="rgba(90,170,126,0.75)"/>
+            <!-- Caribbean -->
+            <rect x="206" y="111" width="22" height="51"  rx="2" fill="rgba(74,128,232,0.65)"/>
+            <rect x="230" y="88"  width="22" height="74"  rx="2" fill="rgba(90,170,126,0.75)"/>
+            <!-- Red Sea -->
+            <rect x="276" y="126" width="22" height="36"  rx="2" fill="rgba(74,128,232,0.65)"/>
+            <rect x="300" y="108" width="22" height="54"  rx="2" fill="rgba(90,170,126,0.75)"/>
+            <!-- Hawaii -->
+            <rect x="346" y="138" width="22" height="24"  rx="2" fill="rgba(74,128,232,0.65)"/>
+            <rect x="370" y="124" width="22" height="38"  rx="2" fill="rgba(90,170,126,0.75)"/>
+            <text x="90"  y="175" font-size="6.5" fill="rgba(232,230,220,0.35)" text-anchor="middle" font-family="Inter,sans-serif">GBR</text>
+            <text x="160" y="175" font-size="6.5" fill="rgba(232,230,220,0.35)" text-anchor="middle" font-family="Inter,sans-serif">CT</text>
+            <text x="230" y="175" font-size="6.5" fill="rgba(232,230,220,0.35)" text-anchor="middle" font-family="Inter,sans-serif">CARIB</text>
+            <text x="300" y="175" font-size="6.5" fill="rgba(232,230,220,0.35)" text-anchor="middle" font-family="Inter,sans-serif">RED SEA</text>
+            <text x="370" y="175" font-size="6.5" fill="rgba(232,230,220,0.35)" text-anchor="middle" font-family="Inter,sans-serif">HAW</text>
+            <rect x="58"  y="187" width="8" height="8" rx="1.5" fill="rgba(74,128,232,0.65)"/>
+            <text x="69"  y="194" font-size="7" fill="rgba(232,230,220,0.4)" font-family="Inter,sans-serif">2015–19</text>
+            <rect x="136" y="187" width="8" height="8" rx="1.5" fill="rgba(90,170,126,0.75)"/>
+            <text x="147" y="194" font-size="7" fill="rgba(232,230,220,0.4)" font-family="Inter,sans-serif">2020–24</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUMMARY tab -->
+    <div class="tab-panel" data-panel="summary">
+
+      <div class="section">
+        <div class="section-accent accent-blue"></div>
+        <div class="section-label">Key Takeaways</div>
+        <ul class="takeaways">
+          <li class="takeaway">
+            <span class="takeaway-num">01</span>
+            <span class="takeaway-text">Ocean surface temperatures have risen <strong>+0.9°C above baseline</strong> since 2000, with acceleration in the 2018–2023 period outpacing prior decades by 2×.</span>
+          </li>
+          <li class="takeaway">
+            <span class="takeaway-num">02</span>
+            <span class="takeaway-text">Coral bleaching events show a <strong>direct lag correlation (r = 0.87)</strong> with temperature anomalies at 4–6 week delay — a reliable early-warning window.</span>
+          </li>
+          <li class="takeaway">
+            <span class="takeaway-num">03</span>
+            <span class="takeaway-text">The Great Barrier Reef and Coral Triangle account for <strong>61% of all recorded bleaching</strong> in the dataset, disproportionate to their 38% share of monitored area.</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="section">
+        <div class="section-accent accent-blue"></div>
+        <div class="section-label">What the Data Says</div>
+        <p class="data-para">
+          The dataset spans <em>1,240 monitoring stations</em> across 14 reef systems from 2000–2024. Thermal stress events are becoming more frequent and longer in duration.
+          Prior to 2010, bleaching events averaged <em>3.2 weeks</em>; post-2015 that figure sits at <em>7.8 weeks</em>.
+          Recovery intervals are compressing — reefs previously had 5–7 years between events; now face recurrence within <em>2–3 years</em>, insufficient for full polyp regeneration.
+        </p>
+      </div>
+
+      <div class="section">
+        <div class="section-accent accent-orange"></div>
+        <div class="section-label">What's Missing / Assumptions</div>
+        <ul class="assumption-list">
+          <li class="assumption-item">
+            <span class="assumption-bullet"></span>
+            <span>Data excludes deep-water reefs (&gt;40m). Mesophotic zones may show different resilience patterns not captured here.</span>
+          </li>
+          <li class="assumption-item">
+            <span class="assumption-bullet"></span>
+            <span>Assumes linear correlation between SST anomaly and bleaching onset — local acidification and runoff are confounders not modeled.</span>
+          </li>
+        </ul>
+      </div>
+
+    </div>
+
+    <!-- EVIDENCE tab -->
+    <div class="tab-panel" data-panel="evidence">
+      <div class="section">
+        <div class="section-accent accent-orange"></div>
+        <div class="section-label">Evidence &amp; Citations</div>
+        <div class="evidence-list">
+
+          <div class="evidence-item">
+            <span class="evidence-num">[1]</span>
+            <div class="evidence-body">
+              <div class="evidence-source">NOAA Coral Reef Watch — 2024</div>
+              <div class="evidence-text">DHW anomalies 2000–2024, monthly resolution across 14 reef systems. Confirms +0.9°C mean surface anomaly.</div>
+              <a class="evidence-link" href="#">
+                <svg viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                coralreefwatch.noaa.gov
+              </a>
+            </div>
+          </div>
+
+          <div class="evidence-item">
+            <span class="evidence-num">[2]</span>
+            <div class="evidence-body">
+              <div class="evidence-source">Hughes et al. — Nature, 2023</div>
+              <div class="evidence-text">Mass bleaching frequency and recovery interval analysis for the Great Barrier Reef, 2016–2022 survey periods.</div>
+              <a class="evidence-link" href="#">
+                <svg viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                doi:10.1038/s41586-023-05732-8
+              </a>
+            </div>
+          </div>
+
+          <div class="evidence-item">
+            <span class="evidence-num">[3]</span>
+            <div class="evidence-body">
+              <div class="evidence-source">IPCC AR6 WG1 — Ch. 9, 2021</div>
+              <div class="evidence-text">Ocean heat content projections and SST scenarios under SSP2-4.5 and SSP5-8.5 pathways through 2100.</div>
+              <a class="evidence-link" href="#">
+                <svg viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                ipcc.ch/report/ar6/wg1
+              </a>
+            </div>
+          </div>
+
+        </div>
+        <a class="sources-panel-link" href="#">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          Open full sources panel →
+        </a>
+      </div>
+    </div>
+
+    <!-- RAW DATA tab -->
+    <div class="tab-panel" data-panel="raw">
+      <div class="section">
+        <div class="section-accent accent-blue"></div>
+        <div class="section-label">coral_reef_survey_2024.csv &nbsp;·&nbsp; 1,240 rows</div>
+        <div class="raw-table-wrap">
+          <table class="raw-table">
+            <thead>
+              <tr>
+                <th>Region</th>
+                <th>System</th>
+                <th class="num">Events 2023</th>
+                <th class="num">Events 2024</th>
+                <th class="num">Δ MoM</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Indo-Pacific</td><td>Great Barrier Reef</td>
+                <td class="num">14</td><td class="num">19</td><td class="num pos">+35%</td>
+              </tr>
+              <tr>
+                <td>Indo-Pacific</td><td>Coral Triangle</td>
+                <td class="num">9</td><td class="num">16</td><td class="num pos">+78%</td>
+              </tr>
+              <tr>
+                <td>Atlantic</td><td>Caribbean</td>
+                <td class="num">7</td><td class="num">10</td><td class="num pos">+43%</td>
+              </tr>
+              <tr>
+                <td>Indian Ocean</td><td>Red Sea</td>
+                <td class="num">4</td><td class="num">5</td><td class="num pos">+25%</td>
+              </tr>
+              <tr>
+                <td>Pacific</td><td>Hawaii</td>
+                <td class="num">3</td><td class="num">4</td><td class="num pos">+33%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="raw-empty" style="margin-top:12px">Showing 5 of 1,240 rows — <a class="evidence-link" href="#" style="display:inline">download full CSV <svg viewBox="0 0 24 24" style="width:10px;height:10px;stroke:currentColor;stroke-width:2;fill:none;display:inline"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></a></p>
+      </div>
+    </div>
+
+    <!-- FOLLOW-UP tab -->
+    <div class="tab-panel" data-panel="followup">
+      <div class="section">
+        <div class="section-accent accent-green"></div>
+        <div class="section-label">Next Questions to Ask</div>
+        <div class="question-chips">
+
+          <button class="question-chip">
+            <span class="chip-arrow">
+              <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </span>
+            <span class="chip-text">Which reef systems show the fastest recovery rates post-bleaching?</span>
+          </button>
+
+          <button class="question-chip">
+            <span class="chip-arrow">
+              <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </span>
+            <span class="chip-text">Plot SST anomaly vs. bleaching frequency as a scatter chart by decade.</span>
+          </button>
+
+          <button class="question-chip">
+            <span class="chip-arrow">
+              <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </span>
+            <span class="chip-text">What does the SSP5-8.5 projection mean for reef survival by 2050?</span>
+          </button>
+
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /sb-body -->
+</div><!-- /sidebar -->
+
+<script>
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('overlay');
+
+  function openSidebar()  { sidebar.classList.add('open'); overlay.classList.add('open'); }
+  function closeSidebar() { sidebar.classList.remove('open'); overlay.classList.remove('open'); }
+
+  document.getElementById('openBtn').addEventListener('click', openSidebar);
+  document.getElementById('closeBtn').addEventListener('click', closeSidebar);
+  overlay.addEventListener('click', closeSidebar);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
+  setTimeout(openSidebar, 180);
+
+  document.querySelectorAll('.sb-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.sb-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.querySelector(`.tab-panel[data-panel="${tab.dataset.tab}"]`).classList.add('active');
+    });
+  });
+</script>
+</body>
+</html>
